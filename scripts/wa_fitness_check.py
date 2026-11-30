@@ -73,6 +73,22 @@ def check_template(template_text):
     if "PublicAccessBlockConfiguration:" not in template_text:
         errors.append("SEC08/SEC09 FAIL: Missing PublicAccessBlockConfiguration on S3 buckets.")
 
+    # 11. OPS04/PERF05: All Lambda functions must enable AWS X-Ray active tracing
+    fn_blocks = re.findall(
+        r"Type:\s*AWS::Serverless::Function[\s\S]*?(?=\n  [A-Z][A-Za-z0-9]+:|\nOutputs:)",
+        template_text,
+    )
+    if not fn_blocks:
+        errors.append("OPS04/PERF05 FAIL: No AWS::Serverless::Function resources found in template.")
+    else:
+        for idx, block in enumerate(fn_blocks, start=1):
+            if "Tracing: Active" not in block:
+                errors.append(f"OPS04/PERF05 FAIL: Lambda function #{idx} missing 'Tracing: Active' for AWS X-Ray.")
+
+    # 12. OPS04: CloudWatch Operations Dashboard must be provisioned
+    if "AWS::CloudWatch::Dashboard" not in template_text or "GridWatchOpsDashboard:" not in template_text:
+        errors.append("OPS04 FAIL: Missing AWS::CloudWatch::Dashboard (GridWatchOpsDashboard) in template.")
+
     return errors
 
 
@@ -136,7 +152,7 @@ def main():
             print(f"  - {e}")
         sys.exit(1)
 
-    print("WELL-ARCHITECTED FITNESS GATE PASSED (10 / 10 checks green):")
+    print("WELL-ARCHITECTED FITNESS GATE PASSED (12 / 12 checks green):")
     print("  [PASS] SUS03-BP04: Graviton ARM64 Lambda architecture")
     print("  [PASS] SUS04-BP02 & PERF03-BP04: ParquetHiveSerDe + Athena Partition Projection")
     print("  [PASS] COST03-BP03: S3 Glacier IR LifecycleConfiguration")
@@ -147,6 +163,8 @@ def main():
     print("  [PASS] COST10-BP01: Nightly EventBridge Parquet compactor scheduled")
     print("  [PASS] SUS03-BP02: EventBridge 5-minute overview cache pre-warmer")
     print("  [PASS] SEC08/SEC09: CloudFront security headers + S3 TLS SecureTransport")
+    print("  [PASS] OPS04/PERF05: AWS X-Ray Active Tracing on all Lambdas")
+    print("  [PASS] OPS04: CloudWatch Operations Dashboard provisioned")
 
 
 if __name__ == "__main__":

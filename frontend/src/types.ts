@@ -189,3 +189,83 @@ export interface EsgBriefResponse {
   cloudImpactScales: EsgScaleRow[];
   query_metrics?: QueryMetrics;
 }
+
+export interface ForecastDailyPoint {
+  date: string;
+  grid_import_kwh: number;
+  solar_kwh: number;
+  bess_discharge_kwh: number;
+  peak_shaving_savings_usd: number;
+  co2_avoided_kg: number;
+}
+
+export interface ForecastHourlySample {
+  hour: number;
+  load_kw: number;
+  solar_kw: number;
+  bess_discharge_kwh?: number;
+  bess_discharge_kw: number;
+  grid_import_kw: number;
+}
+
+export interface ForecastResponse {
+  building_id: string;
+  building_name: string;
+  timestamp: string;
+  summary: {
+    projected_7day_savings_usd: number;
+    solar_self_consumption_pct: number;
+    peak_kw_shaved: number;
+    co2_avoided_kg: number;
+    recommended_bess_window: string;
+  };
+  daily: ForecastDailyPoint[];
+  hourly_sample: ForecastHourlySample[];
+  query_metrics?: QueryMetrics;
+}
+
+export interface AlertRule {
+  rule_id: string;
+  building_id: string;
+  metric: string;
+  operator: string;
+  threshold: number;
+  severity: "info" | "warning" | "critical";
+  enabled: boolean;
+  description: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface WorkOrder {
+  order_id: string;
+  building_id: string;
+  title: string;
+  category: string;
+  severity: string;
+  status: "Open" | "Assigned" | "In Progress" | "Verified Closed";
+  assignee: string;
+  estimated_monthly_savings_usd: number;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IngestResponse {
+  ingestion_id: string;
+  building_id: string;
+  s3_key: string;
+  waste_kw: number;
+  solar_offset_pct: number;
+  waste_classification: string;
+  triggered_alerts: {
+    rule_id: string;
+    metric: string;
+    operator: string;
+    threshold: number;
+    observed: number;
+    severity: string;
+    description: string;
+  }[];
+  timestamp: string;
+}

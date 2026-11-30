@@ -76,3 +76,17 @@ def test_detects_missing_tls_secure_transport():
         broken = f.read().replace("aws:SecureTransport", "aws:InsecureTransport")
     errors = check_template(broken)
     assert any("SEC08/SEC09" in e for e in errors)
+
+
+def test_detects_missing_xray_tracing():
+    with open(os.path.join(ROOT, "infra", "template.yaml"), "r", encoding="utf-8") as f:
+        broken = f.read().replace("Tracing: Active", "Tracing: PassThrough")
+    errors = check_template(broken)
+    assert any("OPS04/PERF05" in e for e in errors)
+
+
+def test_detects_missing_ops_dashboard():
+    with open(os.path.join(ROOT, "infra", "template.yaml"), "r", encoding="utf-8") as f:
+        broken = f.read().replace("GridWatchOpsDashboard:", "DisabledDashboard:")
+    errors = check_template(broken)
+    assert any("OPS04 FAIL" in e for e in errors)

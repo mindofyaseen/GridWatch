@@ -5,11 +5,13 @@ import { ActionCenter, ActionStatus } from "./components/ActionCenter";
 import { CursorSpotlight } from "./components/CursorSpotlight";
 import { EsgBoardroomPanel } from "./components/EsgBoardroomPanel";
 import { ExecutiveOverview } from "./components/ExecutiveOverview";
+import { ForecastPanel } from "./components/ForecastPanel";
 import { GuardrailsPanel } from "./components/GuardrailsPanel";
 import { AppSectionId, JudgeTourOverlay } from "./components/JudgeTourOverlay";
 import { LiveAwsDuel } from "./components/LiveAwsDuel";
 import { MicrogridScene3D } from "./components/MicrogridScene3D";
 import { QueryCostMeter } from "./components/QueryCostMeter";
+import { RulesAndIngestPanel } from "./components/RulesAndIngestPanel";
 import { SavingsSimulator } from "./components/SavingsSimulator";
 import { SolarEnergyFlow } from "./components/SolarEnergyFlow";
 import { TelemetryCharts } from "./components/TelemetryCharts";
@@ -230,7 +232,19 @@ export function App() {
                 onClick={() => scrollToSection("heatmap")}
                 className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
-                12x24 Heatmap
+                Heatmap
+              </button>
+              <button
+                onClick={() => scrollToSection("forecast")}
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
+              >
+                7-Day Forecast
+              </button>
+              <button
+                onClick={() => scrollToSection("rules")}
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
+              >
+                Rules & Ingest
               </button>
               <button
                 onClick={() => scrollToSection("simulator")}
@@ -495,6 +509,23 @@ export function App() {
           />
         </section>
 
+        {/* Section 3B: 7-Day Solar & BESS Dispatch Forecast Studio */}
+        {overview && (
+          <section id="forecast" className="border-t border-[#0f2419]/10 py-14">
+            <ForecastPanel
+              buildings={overview.buildings}
+              selectedBuildingId={selectedBuildingId}
+            />
+          </section>
+        )}
+
+        {/* Section 3C: Persistent Alert Rules & Live Smart-Meter Ingest */}
+        {overview && (
+          <section id="rules" className="border-t border-[#0f2419]/10 py-14">
+            <RulesAndIngestPanel buildings={overview.buildings} />
+          </section>
+        )}
+
         {/* Section 4: Savings & Tariff Simulator */}
         <section id="simulator" className="border-t border-[#0f2419]/10 py-14">
           <SavingsSimulator
@@ -577,7 +608,7 @@ export function App() {
               <span>Commercial solar and smart-building energy intelligence on AWS</span>
             </div>
             <div className="font-mono text-[#059669]">
-              Well-Architected Flagship v4 | 99.83% Athena scan reduction | 0 Open Findings
+              Well-Architected Enterprise v5 | 99.83% Athena scan reduction | 0 Open Findings
             </div>
           </div>
         </footer>

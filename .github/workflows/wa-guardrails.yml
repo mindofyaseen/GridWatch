@@ -22,10 +22,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install boto3 pytest
 
-      - name: Run Well-Architected 10-Check Architecture Fitness Gate
+      - name: Run Well-Architected 12-Check Architecture Fitness Gate
         run: python scripts/wa_fitness_check.py
 
-      - name: Run automated unit and regression tests (20+ tests)
+      - name: Run automated unit and regression tests (45+ tests)
         run: python -m pytest -v tests/
 
   frontend-build-check:
@@ -40,8 +40,9 @@ jobs:
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Install and build frontend
+      - name: Install, test and build frontend
         working-directory: frontend
         run: |
           npm ci
+          npm run test
           npm run build

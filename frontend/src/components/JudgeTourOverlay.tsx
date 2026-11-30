@@ -5,6 +5,8 @@ export type AppSectionId =
   | "overview"
   | "twin"
   | "heatmap"
+  | "forecast"
+  | "rules"
   | "duel"
   | "esg"
   | "simulator"
@@ -27,20 +29,20 @@ const TOUR_STEPS: {
   highlight: string;
 }[] = [
   {
-    title: "1. Executive Portfolio & ROI Triage",
-    tab: "overview",
+    title: "1. Executive Portfolio & 7-Day BESS Forecast",
+    tab: "forecast",
     badge: "CFO & Facility View",
     summary:
-      "Start with live 90-day smart-meter portfolio metrics across 12 commercial buildings, isolating highest-waste facilities and annualized savings.",
-    highlight: "Powered by a single consolidated Athena GROUPING SETS query + DynamoDB 300s TTL cache.",
+      "Start with live 90-day smart-meter portfolio metrics and a 7-day rolling solar plus BESS battery dispatch forecast across 12 commercial buildings.",
+    highlight: "Powered by consolidated Athena GROUPING SETS + Partition Projection + DynamoDB 300s TTL cache.",
   },
   {
-    title: "2. 24-Hour Sun-Arc 3D Digital Twin",
+    title: "2. 24-Hour Sun-Arc 3D Twin & Persistent Work Orders",
     tab: "twin",
-    badge: "Interactive 3D + Fault Injection",
+    badge: "Interactive 3D + DynamoDB CRUD",
     summary:
-      "Scrub the 24-hour sun arc to watch solar irradiance, rooftop PV output and BESS battery charge respond in real time, or inject a live HVAC/chiller fault.",
-    highlight: "Includes solar canopy carport, Substation BESS hub and side-by-side building comparison.",
+      "Scrub the 24-hour sun arc, inject live HVAC/chiller faults, test live smart-meter ingestion against DynamoDB rules and persist work orders.",
+    highlight: "Includes solar canopy carport, Substation BESS hub and real DynamoDB Rules and Work Orders.",
   },
   {
     title: "3. Live AWS v1 vs v4 Architecture Duel",
@@ -48,14 +50,14 @@ const TOUR_STEPS: {
     badge: "Live Proof on Real AWS",
     summary:
       "Trigger 3 real backend calls on the same 90-day dataset: Legacy Raw JSON (730.10 MB), Cold Partitioned Snappy Parquet (1.25 MB, -99.83%) and Warm DynamoDB Cache (0.00 MB).",
-    highlight: "Live data scanned, latency, Athena cost and cloud CO2 are returned directly from AWS.",
+    highlight: "Traced end to end with AWS X-Ray Active Tracing and monitored by CloudWatch Ops Dashboard.",
   },
   {
-    title: "4. Dual-Carbon ESG Brief & 10/10 Guardrails",
+    title: "4. Dual-Carbon ESG Brief & 12/12 Guardrails",
     tab: "esg",
     badge: "0 Open WA Findings",
     summary:
-      "Review campus Scope 2 CO2 reductions alongside cloud carbon avoidance at 1M queries/month, backed by a 10-check Well-Architected CI fitness gate.",
+      "Review campus Scope 2 CO2 reductions alongside cloud carbon avoidance at 1M queries/month, backed by a 12-check Well-Architected CI fitness gate.",
     highlight: "Export a clean Executive Brief via Print / Save PDF.",
   },
 ];

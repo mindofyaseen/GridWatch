@@ -44,7 +44,9 @@ def test_guardrails_status_endpoint():
     body = json.loads(resp["body"])
     assert body["architecture"] == "arm64"
     assert body["partitionProjection"] is True
-    assert len(body["fitnessChecks"]) == 10
+    assert len(body["fitnessChecks"]) == 12
+    assert body["xrayTracing"] is True
+    assert body["opsDashboard"] == "gridwatch-ops-dashboard"
     assert body["preWarmerSchedule"] == "rate(5 minutes)"
     assert "HSTS" in body["securityHeaders"]
 
@@ -52,7 +54,7 @@ def test_guardrails_status_endpoint():
 def test_options_preflight_returns_200():
     resp = app.lambda_handler({"rawPath": "/api/overview", "requestContext": {"http": {"method": "OPTIONS"}}}, None)
     assert resp["statusCode"] == 200
-    assert resp["headers"]["Access-Control-Allow-Methods"] == "GET,OPTIONS"
+    assert resp["headers"]["Access-Control-Allow-Methods"] == "GET,POST,PUT,PATCH,DELETE,OPTIONS"
 
 
 def test_invalid_building_id_returns_400():

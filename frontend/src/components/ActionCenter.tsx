@@ -1,6 +1,12 @@
-import React, { useMemo, useState } from "react";
-import { Download } from "lucide-react";
-import { AnomalyAlert, BuildingSummary } from "../types";
+import React, { useEffect, useMemo, useState } from "react";
+import { ClipboardCheck, Download, PlusCircle, Trash2 } from "lucide-react";
+import {
+  createWorkOrder,
+  deleteWorkOrder,
+  fetchWorkOrders,
+  updateWorkOrder,
+} from "../api";
+import { AnomalyAlert, BuildingSummary, WorkOrder } from "../types";
 
 export type ActionStatus = "Open" | "In Progress" | "Resolved";
 
@@ -21,6 +27,53 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
 }) => {
   const [severityFilter, setSeverityFilter] = useState<string>("All");
   const [categoryFilter, setCategoryFilter] = useState<string>("All");
+  const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
+  const [woLoading, setWoLoading] = useState<boolean>(true);
+  const [creatingKey, setCreatingKey] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchWorkOrders()
+      .then((res) => {
+        if (active) setWorkOrders(res.workorders);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setWoLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleCreateWorkOrder = async (item: AnomalyAlert) => {
+    const k = getKey(item);
+    setCreatingKey(k);
+    try {
+      const res = await createWorkOrder({
+        building_id: item.building_id,
+        title: item.title,
+        category: item.system,
+        severity: item.severity,
+        assignee: "Facility Engineering Team",
+        estimated_monthly_savings_usd: Math.round(item.waste_cost_usd / 3.0),
+        notes: item.recommendation,
+      });
+      setWorkOrders((prev) => [res.workorder, ...prev]);
+    } finally {
+      setCreatingKey(null);
+    }
+  };
+
+  const handleWorkOrderStatus = async (orderId: string, status: WorkOrder["status"]) => {
+    const res = await updateWorkOrder(orderId, { status });
+    setWorkOrders((prev) => prev.map((w) => (w.order_id === orderId ? res.workorder : w)));
+  };
+
+  const handleDeleteWorkOrder = async (orderId: string) => {
+    await deleteWorkOrder(orderId);
+    setWorkOrders((prev) => prev.filter((w) => w.order_id !== orderId));
+  };
 
   const getKey = (a: AnomalyAlert) => `${a.building_id}::${a.anomaly_type}`;
 
@@ -185,10 +238,18 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <span className="font-mono text-xs font-medium text-[#dc2626]">
                       ${item.waste_cost_usd.toLocaleString()}
                     </span>
+                    <button
+                      onClick={() => void handleCreateWorkOrder(item)}
+                      disabled={creatingKey === k}
+                      className="flex h-7 cursor-pointer items-center gap-1 rounded-md bg-[#0f2419] px-2.5 text-[11px] font-medium text-white hover:bg-[#1a3a29] disabled:opacity-50"
+                    >
+                      <PlusCircle className="h-3 w-3" />
+                      {creatingKey === k ? "Saving..." : "Create AWS Work Order"}
+                    </button>
                     <select
                       value={wfStatus}
                       onChange={(e) => onUpdateStatus(k, e.target.value as ActionStatus)}
@@ -207,6 +268,73 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
               </div>
             );
           })
+        )}
+      </div>
+
+      {/* Persistent DynamoDB Work Orders Board */}
+      <div className="mt-6 border-t border-[#0f2419]/10 pt-5">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#0f2419]">
+            <ClipboardCheck className="h-4 w-4 text-[#059669]" />
+            <span>Active AWS Work Orders (DynamoDB Persisted)</span>
+          </div>
+          <span className="rounded-full bg-[#ecfdf5] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#059669]">
+            {workOrders.length} tickets
+          </span>
+        </div>
+
+        {woLoading ? (
+          <div className="h-16 animate-pulse rounded-xl bg-[#efece5]" />
+        ) : workOrders.length === 0 ? (
+          <div className="rounded-xl border border-[#0f2419]/10 bg-[#f7f6f2] px-4 py-4 text-xs text-[#526058]">
+            Click Create AWS Work Order on any anomaly above to persist a ticket in DynamoDB.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {workOrders.map((wo) => (
+              <div
+                key={wo.order_id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0f2419]/10 bg-[#f7f6f2] px-4 py-3 text-xs"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-[11px] font-semibold text-[#059669]">
+                      {wo.order_id}
+                    </span>
+                    <span className="font-semibold text-[#0f2419]">{wo.title}</span>
+                    <span className="rounded bg-white px-2 py-0.5 font-mono text-[10px] text-[#526058]">
+                      {wo.building_id}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-[#526058]">
+                    Assignee: {wo.assignee} | Est. ${wo.estimated_monthly_savings_usd.toLocaleString()}/mo savings
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <select
+                    value={wo.status}
+                    onChange={(e) =>
+                      void handleWorkOrderStatus(wo.order_id, e.target.value as WorkOrder["status"])
+                    }
+                    className="h-7 cursor-pointer rounded-md border border-[#0f2419]/15 bg-white px-2 text-xs font-medium text-[#0f2419]"
+                  >
+                    <option value="Open">Open</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Verified Closed">Verified Closed</option>
+                  </select>
+                  <button
+                    onClick={() => void handleDeleteWorkOrder(wo.order_id)}
+                    className="cursor-pointer rounded-md p-1.5 text-[#737d78] hover:bg-[#fef2f2] hover:text-[#dc2626]"
+                    aria-label={`Delete ${wo.order_id}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

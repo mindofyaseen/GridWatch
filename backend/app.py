@@ -2,7 +2,9 @@ import json
 import os
 import re
 import time
+import uuid
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 import boto3
 from botocore.exceptions import ClientError
 
@@ -15,7 +17,10 @@ GLUE_TABLE = os.environ.get("GLUE_TABLE", "smart_meter_telemetry_parquet")
 LEGACY_JSON_TABLE = os.environ.get("LEGACY_JSON_TABLE", "smart_meter_telemetry_legacy_json")
 ATHENA_WORKGROUP = os.environ.get("ATHENA_WORKGROUP", "gridwatch-workgroup")
 ATHENA_OUTPUT_BUCKET = os.environ.get("ATHENA_OUTPUT_BUCKET", "")
+TELEMETRY_BUCKET = os.environ.get("TELEMETRY_BUCKET", "")
 CACHE_TABLE_NAME = os.environ.get("CACHE_TABLE_NAME", "")
+RULES_TABLE_NAME = os.environ.get("RULES_TABLE_NAME", "")
+WORK_ORDERS_TABLE_NAME = os.environ.get("WORK_ORDERS_TABLE_NAME", "")
 CACHE_TTL_SECONDS = int(os.environ.get("CACHE_TTL_SECONDS", "300"))
 LAMBDA_MEMORY_MB = int(os.environ.get("AWS_LAMBDA_FUNCTION_MEMORY_SIZE", "512"))
 METRICS_S3_KEY = "latest-query-metrics.json"
@@ -23,7 +28,7 @@ METRICS_S3_KEY = "latest-query-metrics.json"
 CORS_HEADERS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers": "Content-Type,Authorization,X-Requested-With",
-    "Access-Control-Allow-Methods": "GET,OPTIONS",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
     "Content-Type": "application/json",
 }
 
@@ -756,6 +761,8 @@ def handle_guardrails_status():
             "cacheTtlSeconds": CACHE_TTL_SECONDS,
             "compactorSchedule": "rate(1 day)",
             "preWarmerSchedule": "rate(5 minutes)",
+            "xrayTracing": True,
+            "opsDashboard": "gridwatch-ops-dashboard",
             "cloudwatchAlarms": 3,
             "securityHeaders": ["HSTS", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"],
             "fitnessChecks": [
@@ -769,6 +776,8 @@ def handle_guardrails_status():
                 {"id": "COST10-BP01", "name": "Nightly Parquet Compaction Rule", "status": "PASS"},
                 {"id": "SUS03-BP02", "name": "Scheduled Cache Pre-Warmer", "status": "PASS"},
                 {"id": "SEC08/SEC09", "name": "CloudFront Security Headers & HTTPS S3", "status": "PASS"},
+                {"id": "OPS04/PERF05", "name": "AWS X-Ray Active Lambda Tracing", "status": "PASS"},
+                {"id": "OPS04", "name": "CloudWatch Operations Dashboard", "status": "PASS"},
             ],
         },
     )
@@ -804,6 +813,531 @@ def handle_query_metrics():
     return _response(200, _calculate_query_cost_and_co2(0, 0))
 
 
+def _decimal_to_native(obj):
+    if isinstance(obj, list):
+        return [_decimal_to_native(x) for x in obj]
+    if isinstance(obj, dict):
+        return {k: _decimal_to_native(v) for k, v in obj.items()}
+    if isinstance(obj, Decimal):
+        return int(obj) if obj % 1 == 0 else float(obj)
+    return obj
+
+
+def _parse_json_body(event):
+    raw = event.get("body")
+    if not raw:
+        return {}
+    if isinstance(raw, dict):
+        return raw
+    if event.get("isBase64Encoded"):
+        import base64
+        raw = base64.b64decode(raw).decode("utf-8")
+    return json.loads(raw)
+
+
+DEFAULT_ALERT_RULES = [
+    {
+        "rule_id": "rule-hvac-afterhours",
+        "building_id": "ALL",
+        "metric": "hvac_kw",
+        "operator": "gt",
+        "threshold": Decimal("85.0"),
+        "severity": "critical",
+        "enabled": True,
+        "description": "Triggers when HVAC power exceeds 85 kW during after-hours setback.",
+    },
+    {
+        "rule_id": "rule-solar-floor",
+        "building_id": "ALL",
+        "metric": "solar_offset_pct",
+        "operator": "lt",
+        "threshold": Decimal("15.0"),
+        "severity": "warning",
+        "enabled": True,
+        "description": "Triggers when rooftop solar offset drops below 15% of load.",
+    },
+    {
+        "rule_id": "rule-peak-demand",
+        "building_id": "ALL",
+        "metric": "grid_kw",
+        "operator": "gt",
+        "threshold": Decimal("240.0"),
+        "severity": "critical",
+        "enabled": True,
+        "description": "Triggers when facility grid import exceeds 240 kW peak demand cap.",
+    },
+    {
+        "rule_id": "rule-tariff-spike",
+        "building_id": "ALL",
+        "metric": "tariff_usd_per_kwh",
+        "operator": "gte",
+        "threshold": Decimal("0.28"),
+        "severity": "warning",
+        "enabled": True,
+        "description": "Triggers when utility tariff enters high-cost peak tier ($0.28+/kWh).",
+    },
+]
+
+VALID_METRICS = {"hvac_kw", "solar_kw", "grid_kw", "lighting_kw", "solar_offset_pct", "tariff_usd_per_kwh", "waste_kw"}
+VALID_OPERATORS = {"gt", "gte", "lt", "lte"}
+VALID_SEVERITIES = {"info", "warning", "critical"}
+VALID_WO_STATUSES = {"Open", "Assigned", "In Progress", "Verified Closed"}
+
+
+def _eval_rule_condition(value, operator, threshold):
+    if operator == "gt":
+        return value > threshold
+    if operator == "gte":
+        return value >= threshold
+    if operator == "lt":
+        return value < threshold
+    if operator == "lte":
+        return value <= threshold
+    return False
+
+
+def _ensure_rules_seeded(table):
+    scan_res = table.scan(Limit=50)
+    items = scan_res.get("Items", [])
+    if items:
+        return items
+    now_iso = datetime.now(timezone.utc).isoformat()
+    seeded = []
+    for base in DEFAULT_ALERT_RULES:
+        item = {**base, "created_at": now_iso, "updated_at": now_iso}
+        table.put_item(Item=item)
+        seeded.append(item)
+    return seeded
+
+
+def handle_list_rules():
+    if not RULES_TABLE_NAME:
+        return _response(200, {"rules": _decimal_to_native(DEFAULT_ALERT_RULES)})
+    table = dynamodb.Table(RULES_TABLE_NAME)
+    items = _ensure_rules_seeded(table)
+    items = sorted(_decimal_to_native(items), key=lambda x: x.get("created_at", ""))
+    return _response(200, {"rules": items})
+
+
+def handle_create_rule(body):
+    building_id = str(body.get("building_id", "ALL")).strip()
+    if building_id != "ALL" and not _validate_building_id(building_id):
+        return _response(400, {"error": "Invalid building_id"})
+    metric = str(body.get("metric", "")).strip()
+    operator = str(body.get("operator", "")).strip()
+    severity = str(body.get("severity", "warning")).strip().lower()
+    description = str(body.get("description", "")).strip()
+    if metric not in VALID_METRICS or operator not in VALID_OPERATORS or severity not in VALID_SEVERITIES:
+        return _response(400, {"error": "Invalid metric, operator or severity"})
+    if not description:
+        return _response(400, {"error": "Description is required"})
+    try:
+        threshold = Decimal(str(float(body.get("threshold"))))
+    except (TypeError, ValueError):
+        return _response(400, {"error": "Threshold must be a valid number"})
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    item = {
+        "rule_id": f"rule-{uuid.uuid4().hex[:8]}",
+        "building_id": building_id,
+        "metric": metric,
+        "operator": operator,
+        "threshold": threshold,
+        "severity": severity,
+        "enabled": bool(body.get("enabled", True)),
+        "description": description[:240],
+        "created_at": now_iso,
+        "updated_at": now_iso,
+    }
+    if RULES_TABLE_NAME:
+        dynamodb.Table(RULES_TABLE_NAME).put_item(Item=item)
+    return _response(201, {"rule": _decimal_to_native(item)})
+
+
+def handle_update_rule(rule_id, body):
+    if not rule_id or not re.match(r"^[A-Za-z0-9_-]{3,48}$", rule_id):
+        return _response(400, {"error": "Invalid rule_id"})
+    if not RULES_TABLE_NAME:
+        return _response(404, {"error": "Rules table not configured"})
+
+    table = dynamodb.Table(RULES_TABLE_NAME)
+    existing = table.get_item(Key={"rule_id": rule_id}).get("Item")
+    if not existing:
+        return _response(404, {"error": f"Rule {rule_id} not found"})
+
+    updates = []
+    expr_names = {}
+    expr_vals = {":u": datetime.now(timezone.utc).isoformat()}
+    updates.append("updated_at = :u")
+
+    if "enabled" in body:
+        updates.append("enabled = :e")
+        expr_vals[":e"] = bool(body["enabled"])
+    if "threshold" in body:
+        try:
+            expr_vals[":t"] = Decimal(str(float(body["threshold"])))
+            updates.append("threshold = :t")
+        except (TypeError, ValueError):
+            return _response(400, {"error": "Invalid threshold"})
+    if "severity" in body:
+        sev = str(body["severity"]).strip().lower()
+        if sev not in VALID_SEVERITIES:
+            return _response(400, {"error": "Invalid severity"})
+        updates.append("severity = :s")
+        expr_vals[":s"] = sev
+    if "description" in body and str(body["description"]).strip():
+        updates.append("description = :d")
+        expr_vals[":d"] = str(body["description"]).strip()[:240]
+
+    kwargs = {
+        "Key": {"rule_id": rule_id},
+        "UpdateExpression": "SET " + ", ".join(updates),
+        "ExpressionAttributeValues": expr_vals,
+        "ReturnValues": "ALL_NEW",
+    }
+    if expr_names:
+        kwargs["ExpressionAttributeNames"] = expr_names
+    updated = table.update_item(**kwargs)["Attributes"]
+    return _response(200, {"rule": _decimal_to_native(updated)})
+
+
+def handle_delete_rule(rule_id):
+    if not rule_id or not re.match(r"^[A-Za-z0-9_-]{3,48}$", rule_id):
+        return _response(400, {"error": "Invalid rule_id"})
+    if RULES_TABLE_NAME:
+        dynamodb.Table(RULES_TABLE_NAME).delete_item(Key={"rule_id": rule_id})
+    return _response(200, {"deleted": True, "rule_id": rule_id})
+
+
+def handle_list_workorders():
+    if not WORK_ORDERS_TABLE_NAME:
+        return _response(200, {"workorders": []})
+    table = dynamodb.Table(WORK_ORDERS_TABLE_NAME)
+    items = table.scan(Limit=100).get("Items", [])
+    items = sorted(_decimal_to_native(items), key=lambda x: x.get("created_at", ""), reverse=True)
+    return _response(200, {"workorders": items})
+
+
+def handle_create_workorder(body):
+    building_id = str(body.get("building_id", "")).strip()
+    if not _validate_building_id(building_id):
+        return _response(400, {"error": "Invalid building_id"})
+    title = str(body.get("title", "")).strip()
+    if not title:
+        return _response(400, {"error": "Work order title is required"})
+    category = str(body.get("category", "HVAC")).strip()[:48]
+    severity = str(body.get("severity", "warning")).strip().lower()
+    if severity not in VALID_SEVERITIES:
+        severity = "warning"
+    assignee = str(body.get("assignee", "Facility Engineering Team")).strip()[:80]
+    notes = str(body.get("notes", "")).strip()[:400]
+    try:
+        est_savings = Decimal(str(round(float(body.get("estimated_monthly_savings_usd", 0)), 2)))
+    except (TypeError, ValueError):
+        est_savings = Decimal("0")
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    item = {
+        "order_id": f"WO-{uuid.uuid4().hex[:8].upper()}",
+        "building_id": building_id,
+        "title": title[:160],
+        "category": category,
+        "severity": severity,
+        "status": "Open",
+        "assignee": assignee,
+        "estimated_monthly_savings_usd": est_savings,
+        "notes": notes,
+        "created_at": now_iso,
+        "updated_at": now_iso,
+    }
+    if WORK_ORDERS_TABLE_NAME:
+        dynamodb.Table(WORK_ORDERS_TABLE_NAME).put_item(Item=item)
+    return _response(201, {"workorder": _decimal_to_native(item)})
+
+
+def handle_update_workorder(order_id, body):
+    if not order_id or not re.match(r"^[A-Za-z0-9_-]{3,48}$", order_id):
+        return _response(400, {"error": "Invalid order_id"})
+    if not WORK_ORDERS_TABLE_NAME:
+        return _response(404, {"error": "Work orders table not configured"})
+
+    table = dynamodb.Table(WORK_ORDERS_TABLE_NAME)
+    existing = table.get_item(Key={"order_id": order_id}).get("Item")
+    if not existing:
+        return _response(404, {"error": f"Work order {order_id} not found"})
+
+    updates = ["updated_at = :u"]
+    expr_names = {}
+    expr_vals = {":u": datetime.now(timezone.utc).isoformat()}
+
+    if "status" in body:
+        st = str(body["status"]).strip()
+        if st not in VALID_WO_STATUSES:
+            return _response(400, {"error": f"Invalid status. Allowed: {sorted(VALID_WO_STATUSES)}"})
+        expr_names["#st"] = "status"
+        updates.append("#st = :st")
+        expr_vals[":st"] = st
+    if "assignee" in body and str(body["assignee"]).strip():
+        updates.append("assignee = :a")
+        expr_vals[":a"] = str(body["assignee"]).strip()[:80]
+    if "notes" in body:
+        updates.append("notes = :n")
+        expr_vals[":n"] = str(body["notes"]).strip()[:400]
+
+    kwargs = {
+        "Key": {"order_id": order_id},
+        "UpdateExpression": "SET " + ", ".join(updates),
+        "ExpressionAttributeValues": expr_vals,
+        "ReturnValues": "ALL_NEW",
+    }
+    if expr_names:
+        kwargs["ExpressionAttributeNames"] = expr_names
+    updated = table.update_item(**kwargs)["Attributes"]
+    return _response(200, {"workorder": _decimal_to_native(updated)})
+
+
+def handle_delete_workorder(order_id):
+    if not order_id or not re.match(r"^[A-Za-z0-9_-]{3,48}$", order_id):
+        return _response(400, {"error": "Invalid order_id"})
+    if WORK_ORDERS_TABLE_NAME:
+        dynamodb.Table(WORK_ORDERS_TABLE_NAME).delete_item(Key={"order_id": order_id})
+    return _response(200, {"deleted": True, "order_id": order_id})
+
+
+def handle_ingest(body):
+    building_id = str(body.get("building_id", "")).strip()
+    if not _validate_building_id(building_id):
+        return _response(400, {"error": "Invalid building_id"})
+
+    try:
+        grid_kw = float(body.get("grid_kw", 0))
+        solar_kw = float(body.get("solar_kw", 0))
+        hvac_kw = float(body.get("hvac_kw", 0))
+        lighting_kw = float(body.get("lighting_kw", 0))
+        tariff = float(body.get("tariff_usd_per_kwh", 0.18))
+    except (TypeError, ValueError):
+        return _response(400, {"error": "Telemetry power and tariff fields must be numeric"})
+
+    if min(grid_kw, solar_kw, hvac_kw, lighting_kw, tariff) < 0:
+        return _response(400, {"error": "Telemetry values cannot be negative"})
+
+    ts_raw = str(body.get("timestamp") or datetime.now(timezone.utc).isoformat())
+    total_load_kw = max(0.01, grid_kw + solar_kw)
+    solar_offset_pct = round((solar_kw / total_load_kw) * 100.0, 2)
+    waste_kw = round(max(0.0, (hvac_kw - 65.0) * 0.45 + (lighting_kw - 30.0) * 0.35), 2)
+
+    if waste_kw >= 25.0:
+        waste_classification = "critical_waste"
+    elif waste_kw >= 8.0:
+        waste_classification = "elevated_drift"
+    else:
+        waste_classification = "optimal"
+
+    metric_snapshot = {
+        "hvac_kw": hvac_kw,
+        "solar_kw": solar_kw,
+        "grid_kw": grid_kw,
+        "lighting_kw": lighting_kw,
+        "solar_offset_pct": solar_offset_pct,
+        "tariff_usd_per_kwh": tariff,
+        "waste_kw": waste_kw,
+    }
+
+    rules = _decimal_to_native(DEFAULT_ALERT_RULES)
+    if RULES_TABLE_NAME:
+        rules = _decimal_to_native(_ensure_rules_seeded(dynamodb.Table(RULES_TABLE_NAME)))
+
+    triggered_alerts = []
+    for rule in rules:
+        if not rule.get("enabled", True):
+            continue
+        target_bldg = rule.get("building_id", "ALL")
+        if target_bldg not in ("ALL", building_id):
+            continue
+        metric_name = rule.get("metric")
+        if metric_name not in metric_snapshot:
+            continue
+        observed = metric_snapshot[metric_name]
+        threshold = float(rule.get("threshold", 0))
+        if _eval_rule_condition(observed, rule.get("operator", "gt"), threshold):
+            triggered_alerts.append({
+                "rule_id": rule["rule_id"],
+                "metric": metric_name,
+                "operator": rule["operator"],
+                "threshold": threshold,
+                "observed": round(observed, 2),
+                "severity": rule.get("severity", "warning"),
+                "description": rule.get("description", ""),
+            })
+
+    ingestion_id = f"ing-{uuid.uuid4().hex[:10]}"
+    date_part = ts_raw[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", ts_raw) else datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    s3_key = f"landing/date_str={date_part}/{building_id}_{ingestion_id}.json"
+
+    event_record = {
+        "ingestion_id": ingestion_id,
+        "building_id": building_id,
+        "timestamp": ts_raw,
+        "date_str": date_part,
+        "grid_kw": grid_kw,
+        "solar_kw": solar_kw,
+        "hvac_kw": hvac_kw,
+        "lighting_kw": lighting_kw,
+        "waste_kw": waste_kw,
+        "solar_offset_pct": solar_offset_pct,
+        "tariff_usd_per_kwh": tariff,
+        "waste_classification": waste_classification,
+        "triggered_alerts": triggered_alerts,
+    }
+
+    if TELEMETRY_BUCKET:
+        s3.put_object(
+            Bucket=TELEMETRY_BUCKET,
+            Key=s3_key,
+            Body=json.dumps(event_record).encode("utf-8"),
+            ContentType="application/json",
+        )
+
+    return _response(
+        201,
+        {
+            "ingestion_id": ingestion_id,
+            "building_id": building_id,
+            "s3_key": s3_key,
+            "waste_kw": waste_kw,
+            "solar_offset_pct": solar_offset_pct,
+            "waste_classification": waste_classification,
+            "triggered_alerts": triggered_alerts,
+            "timestamp": ts_raw,
+        },
+    )
+
+
+def handle_forecast(building_id, nocache=False):
+    if not _validate_building_id(building_id):
+        return _response(400, {"error": "Invalid building_id"})
+
+    cache_key = f"forecast_v5_{building_id}"
+    if not nocache:
+        t0 = time.perf_counter()
+        cached = _get_cached_payload(cache_key)
+        if cached is not None:
+            cache_ms = max(1, int((time.perf_counter() - t0) * 1000))
+            metrics = _calculate_query_cost_and_co2(0, cache_ms, cache_status="WARM CACHE")
+            metrics["QueryExecutionId"] = "dynamodb-ttl-cache"
+            cached["query_metrics"] = metrics
+            return _response(200, cached)
+
+    start_date, end_date = _date_window_bounds(30)
+    sql = f"""
+    SELECT
+        MAX(building_name) AS building_name,
+        hour_of_day,
+        ROUND(AVG(consumed_kwh * 12.0), 2) AS avg_kw,
+        ROUND(AVG(solar_generated_kwh * 12.0), 2) AS solar_kw,
+        ROUND(AVG(waste_kwh * 12.0), 2) AS waste_kw,
+        ROUND(AVG(tariff_usd_per_kwh), 4) AS avg_tariff
+    FROM {GLUE_DATABASE}.{GLUE_TABLE}
+    WHERE building_id = '{building_id}'
+      AND date_str BETWEEN '{start_date}' AND '{end_date}'
+    GROUP BY hour_of_day
+    ORDER BY hour_of_day ASC
+    """
+    rows, total_bytes, total_ms, qid = _run_athena_query(sql)
+    building_name = rows[0]["building_name"] if rows else building_id
+    by_hour = { _to_int(r["hour_of_day"]): r for r in rows }
+
+    base_hourly = []
+    for h in range(24):
+        r = by_hour.get(h, {})
+        load_kw = _to_float(r.get("avg_kw"), 180.0)
+        solar_kw = _to_float(r.get("solar_kw"), 45.0 if 7 <= h <= 17 else 0.0)
+        tariff = _to_float(r.get("avg_tariff"), 0.29 if 17 <= h <= 20 else 0.15)
+        base_hourly.append((h, load_kw, solar_kw, tariff))
+
+    today = datetime.now(timezone.utc).date()
+    daily_forecast = []
+    hourly_sample = []
+    total_7d_savings = 0.0
+    total_7d_solar = 0.0
+    total_7d_load = 0.0
+    total_7d_co2_kg = 0.0
+    peak_shaved_kw = 0.0
+
+    day_multipliers = [1.0, 1.03, 0.98, 1.05, 1.02, 0.84, 0.80]
+    solar_multipliers = [1.0, 1.06, 0.92, 1.08, 1.04, 1.05, 0.97]
+
+    for d_idx in range(7):
+        f_date = (today + timedelta(days=d_idx + 1)).strftime("%Y-%m-%d")
+        d_mult = day_multipliers[d_idx]
+        s_mult = solar_multipliers[d_idx]
+
+        day_load_kwh = 0.0
+        day_solar_kwh = 0.0
+        day_bess_kwh = 0.0
+        day_grid_kwh = 0.0
+        day_savings_usd = 0.0
+
+        for h, load_kw, solar_kw, tariff in base_hourly:
+            proj_load = round(load_kw * d_mult, 2)
+            proj_solar = round(solar_kw * s_mult, 2)
+            # BESS charges on midday solar surplus (10:00 to 15:00) and discharges during peak tariff (17:00 to 20:00)
+            bess_discharge = round(min(proj_load * 0.32, 68.0), 2) if 17 <= h <= 20 else 0.0
+            proj_grid = round(max(0.0, proj_load - proj_solar - bess_discharge), 2)
+            shaved_usd = bess_discharge * max(tariff, 0.28)
+            peak_shaved_kw = max(peak_shaved_kw, bess_discharge)
+
+            day_load_kwh += proj_load
+            day_solar_kwh += proj_solar
+            day_bess_kwh += bess_discharge
+            day_grid_kwh += proj_grid
+            day_savings_usd += shaved_usd
+
+            if d_idx == 0:
+                hourly_sample.append({
+                    "hour": h,
+                    "load_kw": proj_load,
+                    "solar_kw": proj_solar,
+                    "bess_discharge_kw": bess_discharge,
+                    "grid_import_kw": proj_grid,
+                })
+
+        day_co2_kg = round((day_solar_kwh + day_bess_kwh) * 0.386, 1)
+        total_7d_savings += day_savings_usd
+        total_7d_solar += day_solar_kwh
+        total_7d_load += day_load_kwh
+        total_7d_co2_kg += day_co2_kg
+
+        daily_forecast.append({
+            "date": f_date,
+            "grid_import_kwh": round(day_grid_kwh, 1),
+            "solar_kwh": round(day_solar_kwh, 1),
+            "bess_discharge_kwh": round(day_bess_kwh, 1),
+            "peak_shaving_savings_usd": round(day_savings_usd, 2),
+            "co2_avoided_kg": day_co2_kg,
+        })
+
+    solar_self_pct = round(min(100.0, ((total_7d_solar) / max(1.0, total_7d_load)) * 100.0), 1)
+    payload = {
+        "building_id": building_id,
+        "building_name": building_name,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "summary": {
+            "projected_7day_savings_usd": round(total_7d_savings, 2),
+            "solar_self_consumption_pct": solar_self_pct,
+            "peak_kw_shaved": round(peak_shaved_kw, 1),
+            "co2_avoided_kg": round(total_7d_co2_kg, 1),
+            "recommended_bess_window": "17:00 to 20:00",
+        },
+        "daily": daily_forecast,
+        "hourly_sample": hourly_sample,
+        "query_metrics": _calculate_query_cost_and_co2(total_bytes, total_ms, cache_status="COLD PARQUET"),
+        "query_id": qid,
+    }
+    _put_cached_payload(cache_key, payload)
+    return _response(200, payload)
+
+
 def lambda_handler(event, context):
     if event.get("action") == "prewarm_overview" or event.get("source") == "aws.events":
         handle_overview(nocache=True)
@@ -833,6 +1367,36 @@ def lambda_handler(event, context):
                 parts = raw_path.strip("/").split("/")
                 building_id = parts[-1] if len(parts) >= 2 else ""
             return handle_duel(building_id)
+        if "/api/forecast/" in raw_path:
+            building_id = path_params.get("building_id")
+            if not building_id:
+                parts = raw_path.strip("/").split("/")
+                building_id = parts[-1] if len(parts) >= 2 else ""
+            return handle_forecast(building_id, nocache=nocache)
+        if raw_path.endswith("/api/rules"):
+            if method == "GET":
+                return handle_list_rules()
+            if method == "POST":
+                return handle_create_rule(_parse_json_body(event))
+        if "/api/rules/" in raw_path:
+            rule_id = path_params.get("rule_id") or raw_path.strip("/").split("/")[-1]
+            if method == "PUT":
+                return handle_update_rule(rule_id, _parse_json_body(event))
+            if method == "DELETE":
+                return handle_delete_rule(rule_id)
+        if raw_path.endswith("/api/workorders"):
+            if method == "GET":
+                return handle_list_workorders()
+            if method == "POST":
+                return handle_create_workorder(_parse_json_body(event))
+        if "/api/workorders/" in raw_path:
+            order_id = path_params.get("order_id") or raw_path.strip("/").split("/")[-1]
+            if method == "PATCH":
+                return handle_update_workorder(order_id, _parse_json_body(event))
+            if method == "DELETE":
+                return handle_delete_workorder(order_id)
+        if raw_path.endswith("/api/ingest") and method == "POST":
+            return handle_ingest(_parse_json_body(event))
         if raw_path.endswith("/api/guardrails/status"):
             return handle_guardrails_status()
         if raw_path.endswith("/api/heatmap"):

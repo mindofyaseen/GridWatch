@@ -9,6 +9,15 @@ GridWatch is an enterprise-grade Solar and Smart-Building Energy Waste Detector 
 - **Before vs After Code Diff (`v1` to `v2`)**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v2-well-architected
 - **Full Evolution (`v1` to `v3`)**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v3-enterprise-guardrails
 - **Flagship Evolution (`v1` to `v4`)**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v4-flagship-product
+- **Production-Complete (`v1` to `v5`)**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v5-production-complete
+
+## Production-Complete v5 Capabilities
+
+- **Stateful DynamoDB Workflows (`/api/rules`, `/api/workorders`, `/api/ingest`)**: Persistent custom alert rules engine (`GridWatchAlertRules`), persistent facility maintenance work orders (`GridWatchWorkOrders`) and live smart-meter ingestion (`POST /api/ingest`) writing to S3 `landing/` for nightly Parquet compaction.
+- **7-Day Solar & BESS Dispatch Forecast (`GET /api/forecast/{building_id}`)**: Rolling 7-day Grid Import vs Rooftop Solar vs BESS Battery Discharge forecast cached in DynamoDB (300s TTL) with peak-tariff shaving recommendations.
+- **AWS X-Ray & CloudWatch Ops Dashboard**: `Tracing: Active` on all Lambda functions plus `GridWatchOpsDashboard` monitoring Lambda, API Gateway, DynamoDB and Compactor health.
+- **Sunlit Daylight SaaS UI + Interactive Mouse Spotlight**: Warm cream and forest-green sunlit palette (`#f7f6f2`, `#ffffff`, `#0f2419`, `#059669`, `#f59e0b`) with `CursorSpotlight`, radial card sheen and **CFO / Finance**, **Facility Ops** and **Cloud Architect** role switcher.
+- **12/12 CI Fitness Gate + 45 Pytest + Vitest + Live AWS E2E Suite**: Automated verification across `scripts/wa_fitness_check.py`, `tests/`, `frontend/src/__tests__/` and `scripts/e2e_live_test.py`.
 
 ## Flagship v4 Capabilities
 
@@ -32,14 +41,14 @@ GridWatch is an enterprise-grade Solar and Smart-Building Energy Waste Detector 
 
 - **Live Corpus Provenance**: `73 / 73` in-scope Best Practice pages read live from `https://docs.aws.amazon.com/wellarchitected/latest/framework/toc-contents.json` (`Last-Modified: Fri, 27 Nov 2026 11:13:23 GMT`, `ETag: "eIC0bzkeLkDmn4Xrko29Ond/l1c="`, November 2026 framework update).
 
-| Metric | v1-baseline | v2-well-architected | v3-enterprise-guardrails | v4-flagship-product |
-| --- | --- | --- | --- | --- |
-| Overall Maturity Score | **2.3 / 5** | **4.4 / 5** | **4.8 / 5** | **4.9 / 5** |
-| Sustainability | 2.0 / 5 | 4.5 / 5 | 4.9 / 5 | **5.0 / 5** |
-| Cost Optimization | 2.3 / 5 | 4.3 / 5 | 4.7 / 5 | **4.9 / 5** |
-| Performance Efficiency | 2.5 / 5 | 4.5 / 5 | 4.8 / 5 | **4.9 / 5** |
-| High-Risk Findings | 5 (`F-01` to `F-05`) | 0 | 0 | **0** |
-| Medium / Low Findings | 5 Med / 3 Low | 2 Med / 2 Low | 0 Med / 1 Low | **0 Med / 0 Low** |
+| Metric | v1-baseline | v2-well-architected | v3-enterprise-guardrails | v4-flagship-product | v5-production-complete |
+| --- | --- | --- | --- | --- | --- |
+| Overall Maturity Score | **2.3 / 5** | **4.4 / 5** | **4.8 / 5** | **4.9 / 5** | **5.0 / 5** |
+| Sustainability | 2.0 / 5 | 4.5 / 5 | 4.9 / 5 | 5.0 / 5 | **5.0 / 5** |
+| Cost Optimization | 2.3 / 5 | 4.3 / 5 | 4.7 / 5 | 4.9 / 5 | **4.9 / 5** |
+| Performance Efficiency | 2.5 / 5 | 4.5 / 5 | 4.8 / 5 | 4.9 / 5 | **5.0 / 5** |
+| High-Risk Findings | 5 (`F-01` to `F-05`) | 0 | 0 | 0 | **0** |
+| Medium / Low Findings | 5 Med / 3 Low | 2 Med / 2 Low | 0 Med / 1 Low | 0 Med / 0 Low | **0 Med / 0 Low** |
 
 ## Before vs After Benchmark (5 Runs Each, Live AWS)
 

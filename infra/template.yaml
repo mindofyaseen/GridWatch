@@ -228,6 +228,48 @@ Resources:
         - Key: CostCenter
           Value: EnergyAnalytics
 
+  GridWatchAlertRules:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: gridwatch-alert-rules
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: rule_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: rule_id
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
+
+  GridWatchWorkOrders:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: gridwatch-work-orders
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: order_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: order_id
+          KeyType: HASH
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
+
   GridWatchGlueDatabase:
     Type: AWS::Glue::Database
     Properties:
@@ -411,6 +453,10 @@ Resources:
           - "*"
         AllowMethods:
           - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
           - OPTIONS
         AllowHeaders:
           - Content-Type
@@ -427,6 +473,7 @@ Resources:
       FunctionName: gridwatch-api-handler
       CodeUri: ../backend/
       Handler: app.lambda_handler
+      Tracing: Active
       Environment:
         Variables:
           GLUE_DATABASE: gridwatch_db
@@ -436,6 +483,8 @@ Resources:
           ATHENA_OUTPUT_BUCKET: !Ref AthenaResultsBucket
           TELEMETRY_BUCKET: !Ref TelemetryBucket
           CACHE_TABLE_NAME: !Ref GridWatchQueryCache
+          RULES_TABLE_NAME: !Ref GridWatchAlertRules
+          WORK_ORDERS_TABLE_NAME: !Ref GridWatchWorkOrders
           CACHE_TTL_SECONDS: "300"
       Policies:
         - S3ReadPolicy:
@@ -445,9 +494,23 @@ Resources:
         - Statement:
             - Effect: Allow
               Action:
+                - s3:PutObject
+              Resource: !Sub "${TelemetryBucket.Arn}/landing/*"
+            - Effect: Allow
+              Action:
                 - dynamodb:GetItem
                 - dynamodb:PutItem
               Resource: !GetAtt GridWatchQueryCache.Arn
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+              Resource:
+                - !GetAtt GridWatchAlertRules.Arn
+                - !GetAtt GridWatchWorkOrders.Arn
             - Effect: Allow
               Action:
                 - athena:StartQueryExecution
@@ -505,6 +568,66 @@ Resources:
             ApiId: !Ref GridWatchHttpApi
             Path: /api/query-metrics
             Method: GET
+        ForecastRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/forecast/{building_id}
+            Method: GET
+        RulesListRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/rules
+            Method: GET
+        RulesCreateRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/rules
+            Method: POST
+        RulesUpdateRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/rules/{rule_id}
+            Method: PUT
+        RulesDeleteRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/rules/{rule_id}
+            Method: DELETE
+        WorkOrdersListRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/workorders
+            Method: GET
+        WorkOrdersCreateRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/workorders
+            Method: POST
+        WorkOrdersUpdateRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/workorders/{order_id}
+            Method: PATCH
+        WorkOrdersDeleteRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/workorders/{order_id}
+            Method: DELETE
+        IngestRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/ingest
+            Method: POST
         PreWarmerSchedule:
           Type: Schedule
           Properties:
@@ -519,6 +642,7 @@ Resources:
       FunctionName: gridwatch-parquet-compactor
       CodeUri: ../backend/
       Handler: compactor.lambda_handler
+      Tracing: Active
       Timeout: 120
       MemorySize: 256
       Environment:
@@ -643,6 +767,86 @@ Resources:
         - Key: CostCenter
           Value: EnergyAnalytics
 
+  GridWatchOpsDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: gridwatch-ops-dashboard
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "GridWatchApiFunction Invocations, Errors and P95 Duration",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  [ "AWS/Lambda", "Invocations", "FunctionName", "${GridWatchApiFunction}", { "stat": "Sum" } ],
+                  [ ".", "Errors", ".", ".", { "stat": "Sum", "color": "#d62728" } ],
+                  [ ".", "Duration", ".", ".", { "stat": "p95", "yAxis": "right" } ]
+                ],
+                "period": 300
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "GridWatchHttpApi Requests, 4xx/5xx Errors and Integration Latency",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  [ "AWS/ApiGateway", "Count", "ApiId", "${GridWatchHttpApi}", { "stat": "Sum" } ],
+                  [ ".", "4xx", ".", ".", { "stat": "Sum" } ],
+                  [ ".", "5xx", ".", ".", { "stat": "Sum", "color": "#d62728" } ],
+                  [ ".", "IntegrationLatency", ".", ".", { "stat": "Average", "yAxis": "right" } ]
+                ],
+                "period": 300
+              }
+            },
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 6,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "DynamoDB Tables Read Capacity and Throttled Requests",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  [ "AWS/DynamoDB", "ConsumedReadCapacityUnits", "TableName", "${GridWatchQueryCache}", { "stat": "Sum" } ],
+                  [ ".", "ConsumedReadCapacityUnits", ".", "${GridWatchAlertRules}", { "stat": "Sum" } ],
+                  [ ".", "ConsumedReadCapacityUnits", ".", "${GridWatchWorkOrders}", { "stat": "Sum" } ],
+                  [ ".", "ThrottledRequests", ".", "${GridWatchQueryCache}", { "stat": "Sum", "color": "#d62728" } ]
+                ],
+                "period": 300
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 6,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "GridWatchCompactorFunction Nightly Run Status and Errors",
+                "region": "${AWS::Region}",
+                "metrics": [
+                  [ "AWS/Lambda", "Invocations", "FunctionName", "${GridWatchCompactorFunction}", { "stat": "Sum" } ],
+                  [ ".", "Errors", ".", ".", { "stat": "Sum", "color": "#d62728" } ],
+                  [ ".", "Duration", ".", ".", { "stat": "Average", "yAxis": "right" } ]
+                ],
+                "period": 300
+              }
+            }
+          ]
+        }
+
 Outputs:
   ApiEndpoint:
     Description: API Gateway HTTP API endpoint URL
@@ -668,6 +872,15 @@ Outputs:
   QueryCacheTableName:
     Description: DynamoDB TTL query cache table name
     Value: !Ref GridWatchQueryCache
+  AlertRulesTableName:
+    Description: DynamoDB custom alert rules table name
+    Value: !Ref GridWatchAlertRules
+  WorkOrdersTableName:
+    Description: DynamoDB persistent facility work orders table name
+    Value: !Ref GridWatchWorkOrders
+  OpsDashboardName:
+    Description: CloudWatch Operations Dashboard name
+    Value: !Ref GridWatchOpsDashboard
   OpsAlertsTopicArn:
     Description: SNS topic ARN for CloudWatch operational alarms
     Value: !Ref GridWatchOpsAlertsTopic
