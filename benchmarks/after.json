@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-11-30T10:35:56.594039+00:00",
+  "generated_at_utc": "2026-11-30T11:49:35.492720+00:00",
   "api_url": "https://bfg22w2rq1.execute-api.us-east-1.amazonaws.com",
   "building_id": "BLDG-01",
   "architecture_mode": "partitioned_snappy_parquet_dynamodb_cache_arm64",
@@ -9,10 +9,10 @@
       "iterations": 5,
       "avg_DataScannedInBytes": 9919585,
       "avg_DataScannedMB": 9.4601,
-      "avg_EngineExecutionTimeInMillis": 2343.4,
-      "avg_wall_latency_ms": 4550.79,
+      "avg_EngineExecutionTimeInMillis": 2052.4,
+      "avg_wall_latency_ms": 3627.26,
       "avg_EstimatedQueryCostUSD": 4.5e-05,
-      "avg_EstimatedCO2Grams": 0.0954,
+      "avg_EstimatedCO2Grams": 0.0837,
       "http_statuses": [
         200,
         200,
@@ -25,56 +25,56 @@
           "run": 1,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 5521.03,
+          "wall_latency_ms": 3997.43,
           "DataScannedInBytes": 9919585,
           "DataScannedMB": 9.4601,
-          "EngineExecutionTimeInMillis": 1999,
+          "EngineExecutionTimeInMillis": 2280,
           "EstimatedQueryCostUSD": 4.5e-05,
-          "EstimatedCO2Grams": 0.0816
+          "EstimatedCO2Grams": 0.0929
         },
         {
           "run": 2,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 3255.44,
+          "wall_latency_ms": 3642.74,
           "DataScannedInBytes": 9919585,
           "DataScannedMB": 9.4601,
-          "EngineExecutionTimeInMillis": 1708,
+          "EngineExecutionTimeInMillis": 2047,
           "EstimatedQueryCostUSD": 4.5e-05,
-          "EstimatedCO2Grams": 0.07
+          "EstimatedCO2Grams": 0.0835
         },
         {
           "run": 3,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 4389.86,
+          "wall_latency_ms": 3182.44,
           "DataScannedInBytes": 9919585,
           "DataScannedMB": 9.4601,
-          "EngineExecutionTimeInMillis": 2678,
+          "EngineExecutionTimeInMillis": 1731,
           "EstimatedQueryCostUSD": 4.5e-05,
-          "EstimatedCO2Grams": 0.1088
+          "EstimatedCO2Grams": 0.0709
         },
         {
           "run": 4,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 5444.31,
+          "wall_latency_ms": 4131.38,
           "DataScannedInBytes": 9919585,
           "DataScannedMB": 9.4601,
-          "EngineExecutionTimeInMillis": 2947,
+          "EngineExecutionTimeInMillis": 2597,
           "EstimatedQueryCostUSD": 4.5e-05,
-          "EstimatedCO2Grams": 0.1195
+          "EstimatedCO2Grams": 0.1055
         },
         {
           "run": 5,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 4143.29,
+          "wall_latency_ms": 3182.29,
           "DataScannedInBytes": 9919585,
           "DataScannedMB": 9.4601,
-          "EngineExecutionTimeInMillis": 2385,
+          "EngineExecutionTimeInMillis": 1607,
           "EstimatedQueryCostUSD": 4.5e-05,
-          "EstimatedCO2Grams": 0.0971
+          "EstimatedCO2Grams": 0.0659
         }
       ]
     },
@@ -83,8 +83,8 @@
       "iterations": 5,
       "avg_DataScannedInBytes": 0,
       "avg_DataScannedMB": 0.0,
-      "avg_EngineExecutionTimeInMillis": 5.2,
-      "avg_wall_latency_ms": 1215.43,
+      "avg_EngineExecutionTimeInMillis": 5,
+      "avg_wall_latency_ms": 1001.9,
       "avg_EstimatedQueryCostUSD": 0.0,
       "avg_EstimatedCO2Grams": 0.0002,
       "http_statuses": [
@@ -99,10 +99,10 @@
           "run": 1,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 1329.96,
+          "wall_latency_ms": 1053.05,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
-          "EngineExecutionTimeInMillis": 6,
+          "EngineExecutionTimeInMillis": 4,
           "EstimatedQueryCostUSD": 0.0,
           "EstimatedCO2Grams": 0.0002
         },
@@ -110,10 +110,10 @@
           "run": 2,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 1160.93,
+          "wall_latency_ms": 938.29,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
-          "EngineExecutionTimeInMillis": 5,
+          "EngineExecutionTimeInMillis": 6,
           "EstimatedQueryCostUSD": 0.0,
           "EstimatedCO2Grams": 0.0002
         },
@@ -121,10 +121,10 @@
           "run": 3,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 1447.53,
+          "wall_latency_ms": 970.1,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
-          "EngineExecutionTimeInMillis": 5,
+          "EngineExecutionTimeInMillis": 6,
           "EstimatedQueryCostUSD": 0.0,
           "EstimatedCO2Grams": 0.0002
         },
@@ -132,7 +132,7 @@
           "run": 4,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 1111.67,
+          "wall_latency_ms": 1011.64,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
           "EngineExecutionTimeInMillis": 5,
@@ -143,10 +143,10 @@
           "run": 5,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 1027.08,
+          "wall_latency_ms": 1036.43,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
-          "EngineExecutionTimeInMillis": 5,
+          "EngineExecutionTimeInMillis": 4,
           "EstimatedQueryCostUSD": 0.0,
           "EstimatedCO2Grams": 0.0002
         }
@@ -157,10 +157,10 @@
       "iterations": 5,
       "avg_DataScannedInBytes": 1312431,
       "avg_DataScannedMB": 1.2516,
-      "avg_EngineExecutionTimeInMillis": 873.4,
-      "avg_wall_latency_ms": 2394.74,
+      "avg_EngineExecutionTimeInMillis": 795.4,
+      "avg_wall_latency_ms": 2068.32,
       "avg_EstimatedQueryCostUSD": 6e-06,
-      "avg_EstimatedCO2Grams": 0.0352,
+      "avg_EstimatedCO2Grams": 0.032,
       "http_statuses": [
         200,
         200,
@@ -173,56 +173,56 @@
           "run": 1,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 2384.55,
+          "wall_latency_ms": 2300.97,
           "DataScannedInBytes": 1312431,
           "DataScannedMB": 1.2516,
-          "EngineExecutionTimeInMillis": 691,
+          "EngineExecutionTimeInMillis": 909,
           "EstimatedQueryCostUSD": 6e-06,
-          "EstimatedCO2Grams": 0.0279
+          "EstimatedCO2Grams": 0.0366
         },
         {
           "run": 2,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 2221.61,
+          "wall_latency_ms": 1859.26,
           "DataScannedInBytes": 1312431,
           "DataScannedMB": 1.2516,
-          "EngineExecutionTimeInMillis": 836,
+          "EngineExecutionTimeInMillis": 701,
           "EstimatedQueryCostUSD": 6e-06,
-          "EstimatedCO2Grams": 0.0337
+          "EstimatedCO2Grams": 0.0283
         },
         {
           "run": 3,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 2490.27,
+          "wall_latency_ms": 1870.27,
           "DataScannedInBytes": 1312431,
           "DataScannedMB": 1.2516,
-          "EngineExecutionTimeInMillis": 917,
+          "EngineExecutionTimeInMillis": 635,
           "EstimatedQueryCostUSD": 6e-06,
-          "EstimatedCO2Grams": 0.0369
+          "EstimatedCO2Grams": 0.0256
         },
         {
           "run": 4,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 2001.55,
+          "wall_latency_ms": 2204.29,
           "DataScannedInBytes": 1312431,
           "DataScannedMB": 1.2516,
-          "EngineExecutionTimeInMillis": 616,
+          "EngineExecutionTimeInMillis": 960,
           "EstimatedQueryCostUSD": 6e-06,
-          "EstimatedCO2Grams": 0.0249
+          "EstimatedCO2Grams": 0.0386
         },
         {
           "run": 5,
           "http_status": 200,
           "cache_status": "COLD PARQUET",
-          "wall_latency_ms": 2875.73,
+          "wall_latency_ms": 2106.81,
           "DataScannedInBytes": 1312431,
           "DataScannedMB": 1.2516,
-          "EngineExecutionTimeInMillis": 1307,
+          "EngineExecutionTimeInMillis": 772,
           "EstimatedQueryCostUSD": 6e-06,
-          "EstimatedCO2Grams": 0.0525
+          "EstimatedCO2Grams": 0.0311
         }
       ]
     },
@@ -231,8 +231,8 @@
       "iterations": 5,
       "avg_DataScannedInBytes": 0,
       "avg_DataScannedMB": 0.0,
-      "avg_EngineExecutionTimeInMillis": 4.8,
-      "avg_wall_latency_ms": 824.97,
+      "avg_EngineExecutionTimeInMillis": 4,
+      "avg_wall_latency_ms": 714.86,
       "avg_EstimatedQueryCostUSD": 0.0,
       "avg_EstimatedCO2Grams": 0.0002,
       "http_statuses": [
@@ -247,10 +247,10 @@
           "run": 1,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 858.13,
+          "wall_latency_ms": 675.99,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
-          "EngineExecutionTimeInMillis": 5,
+          "EngineExecutionTimeInMillis": 4,
           "EstimatedQueryCostUSD": 0.0,
           "EstimatedCO2Grams": 0.0002
         },
@@ -258,7 +258,7 @@
           "run": 2,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 824.22,
+          "wall_latency_ms": 700.79,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
           "EngineExecutionTimeInMillis": 4,
@@ -269,10 +269,10 @@
           "run": 3,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 804.17,
+          "wall_latency_ms": 768.39,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
-          "EngineExecutionTimeInMillis": 5,
+          "EngineExecutionTimeInMillis": 4,
           "EstimatedQueryCostUSD": 0.0,
           "EstimatedCO2Grams": 0.0002
         },
@@ -280,10 +280,10 @@
           "run": 4,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 837.6,
+          "wall_latency_ms": 686.57,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
-          "EngineExecutionTimeInMillis": 5,
+          "EngineExecutionTimeInMillis": 4,
           "EstimatedQueryCostUSD": 0.0,
           "EstimatedCO2Grams": 0.0002
         },
@@ -291,10 +291,10 @@
           "run": 5,
           "http_status": 200,
           "cache_status": "WARM CACHE",
-          "wall_latency_ms": 800.72,
+          "wall_latency_ms": 742.56,
           "DataScannedInBytes": 0,
           "DataScannedMB": 0.0,
-          "EngineExecutionTimeInMillis": 5,
+          "EngineExecutionTimeInMillis": 4,
           "EstimatedQueryCostUSD": 0.0,
           "EstimatedCO2Grams": 0.0002
         }
@@ -302,17 +302,17 @@
     },
     "query_metrics_check": {
       "http_status": 200,
-      "wall_latency_ms": 825.07,
+      "wall_latency_ms": 749.32,
       "last_recorded": {
         "DataScannedInBytes": 0,
         "DataScannedMB": 0.0,
-        "EngineExecutionTimeInMillis": 5,
+        "EngineExecutionTimeInMillis": 4,
         "EstimatedQueryCostUSD": 0.0,
         "EstimatedCO2Grams": 0.0002,
         "CacheStatus": "WARM CACHE",
         "QueryExecutionId": "dynamodb-ttl-cache",
         "Endpoint": "/api/buildings/BLDG-01/telemetry",
-        "Timestamp": "2026-11-30T10:35:54.789320+00:00"
+        "Timestamp": "2026-11-30T11:49:33.817985+00:00"
       }
     }
   }

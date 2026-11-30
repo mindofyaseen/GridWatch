@@ -97,3 +97,46 @@ export interface BuildingTelemetryResponse {
   anomalies: AnomalyAlert[];
   query_metrics: QueryMetrics;
 }
+
+export interface DuelModeStats {
+  dataScannedBytes: number;
+  dataScannedMB: number;
+  engineExecutionMs: number;
+  wallLatencyMs: number;
+  estimatedCostUsd: number;
+  estimatedCo2Grams: number;
+}
+
+export interface DuelResponse {
+  building_id: string;
+  timestamp: string;
+  v1_legacy_json: DuelModeStats;
+  v2_cold_parquet: DuelModeStats;
+  v2_warm_cache: DuelModeStats;
+  comparisons: {
+    coldScanReductionPct: number;
+    warmScanReductionPct: number;
+    coldLatencyReductionPct: number;
+    warmLatencyReductionPct: number;
+    coldCo2ReductionPct: number;
+    warmCo2ReductionPct: number;
+  };
+}
+
+export interface GuardrailsStatusResponse {
+  timestamp: string;
+  architecture: string;
+  runtime: string;
+  tunedMemoryMb: number;
+  apiThrottling: { rateLimit: number; burstLimit: number };
+  s3Lifecycle: string;
+  primaryGlueTable: string;
+  legacyGlueTable: string;
+  parquetPartitions: number;
+  partitionProjection: boolean;
+  cacheTable: string;
+  cacheTtlSeconds: number;
+  compactorSchedule: string;
+  cloudwatchAlarms: number;
+  fitnessChecks: { id: string; name: string; status: string }[];
+}

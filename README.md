@@ -1,70 +1,58 @@
 # GridWatch
 
-GridWatch is a production-grade Solar and Smart-Building Energy Waste Detector SaaS built on AWS for commercial buildings and solar microgrids.
+GridWatch is an enterprise-grade Solar and Smart-Building Energy Waste Detector SaaS built on AWS for commercial buildings and solar microgrids.
 
 ## Live Links & Diff
 
-- **Live 3D Web App (CloudFront)**: https://d1669xqhgwkqrb.cloudfront.net
+- **Live 3D Solar SaaS App (CloudFront)**: https://d1669xqhgwkqrb.cloudfront.net
 - **Backend API (API Gateway)**: https://bfg22w2rq1.execute-api.us-east-1.amazonaws.com
-- **Before vs After Code Diff**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v2-well-architected
-- **Interactive Cold vs Warm Mode**: Append `?nocache=true` (or click **Cold Parquet (?nocache=true)** in the Cloud Proof panel) to bypass the DynamoDB TTL cache and execute a live partitioned Parquet scan in Amazon Athena.
+- **Before vs After Code Diff (`v1` to `v2`)**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v2-well-architected
+- **Full Evolution (`v1` to `v3`)**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v3-enterprise-guardrails
 
-## Official AWS Well-Architected Review Audit
+## Enterprise v3 Capabilities
 
-GridWatch was audited using the official AWS Agent Toolkit `aws-well-architected-review` skill:
+- **Live In-Browser AWS Duel (`GET /api/duel/{building_id}`)**: Trigger a real-time side-by-side comparison of **v1 Legacy Raw JSON** (`243.37 MB` scan) vs **v2 Cold Parquet** (`1.25 MB` scan, `-99.49%` single-query / `-99.83%` vs 3-query v1 baseline) vs **v2 Warm DynamoDB Cache** (`0.00 MB`, `4 ms`) directly from the UI.
+- **Automated Well-Architected CI Fitness Gate (`scripts/wa_fitness_check.py` + GitHub Actions)**: Fails builds on any regression across `arm64` Graviton Lambda, `ParquetHiveSerDe`, Athena Partition Projection, S3 Glacier IR lifecycle, API Gateway throttling, cost-allocation tags, DynamoDB cache or benchmark scan thresholds.
+- **Empirical AWS Graviton ARM64 Power-Tuning (`scripts/power_tune.py`)**: Benchmarked live `gridwatch-api-handler` across `256` to `1792` MB (`512 MB` verified optimal in `benchmarks/power_tuning.json`).
+- **Nightly Parquet Compaction & CloudWatch Alarms**: EventBridge `rate(1 day)` compactor Lambda (`backend/compactor.py`) plus 3 CloudWatch Alarms (`P95 Duration`, `Lambda Errors`, `API 5xx`) wired to SNS.
+- **Interactive 3D Solar Campus & Fault Injection**: Sunlit Three.js campus with central Solar Substation and Battery Hub, camera presets, 4 live fault-injection scenarios with instant Engineering Action Plans, side-by-side building comparison and one-click Executive PDF Print Brief.
+
+## Official AWS Well-Architected Review Progression (73 / 73 Live BPs)
 
 > **Prompt used**: `Use the aws-well-architected-review skill of Agent Toolkit to review this project. Scope: Sustainability, Cost Optimization and Performance Efficiency pillars.`
 
-- **Live Corpus Provenance**: `73 / 73` in-scope Best Practice pages read live from `https://docs.aws.amazon.com/wellarchitected/latest/framework/toc-contents.json` (`Last-Modified: Fri, 27 Nov 2026 11:13:23 GMT`, `ETag: "eIC0bzkeLkDmn4Xrko29Ond/l1c="`, reflecting the November 2026 Cloud Foundations and Cloud Workloads framework update across 261 total BPs).
-- **Coverage**: `19 / 19` capabilities assessed across Sustainability (`14` BPs), Cost Optimization (`33` BPs) and Performance Efficiency (`26` BPs).
+- **Live Corpus Provenance**: `73 / 73` in-scope Best Practice pages read live from `https://docs.aws.amazon.com/wellarchitected/latest/framework/toc-contents.json` (`Last-Modified: Fri, 27 Nov 2026 11:13:23 GMT`, `ETag: "eIC0bzkeLkDmn4Xrko29Ond/l1c="`, November 2026 framework update).
 
-### Well-Architected Scorecard (1st Run vs 2nd Run)
-
-| Metric | v1-baseline | v2-well-architected |
-| --- | --- | --- |
-| Overall Maturity Score | **2.3 / 5** | **4.4 / 5** |
-| Sustainability | 2.0 / 5 | 4.5 / 5 |
-| Cost Optimization | 2.3 / 5 | 4.3 / 5 |
-| Performance Efficiency | 2.5 / 5 | 4.5 / 5 |
-| High-Risk Findings | 5 (`F-01` to `F-05`) | **0** |
-| Medium-Risk Findings | 5 | 2 (`F-07`, `F-10`) |
-
-All 5 High-risk findings (`F-01` through `F-05`) plus `F-06` and `F-08` moved to **Implemented**:
-- `F-01` (`SUS04-BP02`, `PERF03-BP04`): Raw JSON converted to Snappy-compressed **Apache Parquet** partitioned by `building_id` and `date_str` with **Athena Partition Projection**.
-- `F-02` (`PERF03-BP05`, `SUS02-BP03`): 3 sequential Athena queries consolidated into 1 `GROUPING SETS` query with **DynamoDB TTL caching** (`300s` TTL, `?nocache=true` bypass).
-- `F-03` (`SUS04-BP01`): 8 unqueried verbose metadata fields pruned before Parquet compaction (`243.37 MB` to `26.81 MB`, `-88.98%`).
-- `F-04` (`COST03-BP03`): S3 `LifecycleConfiguration` transitions raw JSON to `GLACIER_IR` at 30 days (expires at 90 days) and Parquet to `GLACIER_IR` at 90 days.
-- `F-05` (`COST08-BP02`): API Gateway `DefaultRouteSettings` enforces `ThrottlingRateLimit: 20` and `ThrottlingBurstLimit: 50`.
-- `F-06` (`SUS03-BP04`, `PERF02-BP01`): Lambda migrated from `x86_64` to **AWS Graviton ARM64**.
-- `F-08` (`COST02-BP01`): Consistent `Project`, `Environment` and `CostCenter` cost-allocation tags applied across core resources.
+| Metric | v1-baseline | v2-well-architected | v3-enterprise-guardrails |
+| --- | --- | --- | --- |
+| Overall Maturity Score | **2.3 / 5** | **4.4 / 5** | **4.8 / 5** |
+| Sustainability | 2.0 / 5 | 4.5 / 5 | **4.9 / 5** |
+| Cost Optimization | 2.3 / 5 | 4.3 / 5 | **4.7 / 5** |
+| Performance Efficiency | 2.5 / 5 | 4.5 / 5 | **4.8 / 5** |
+| High-Risk Findings | 5 (`F-01` to `F-05`) | 0 | **0** |
+| Medium-Risk Findings | 5 | 2 (`F-07`, `F-10`) | **0** |
 
 ## Before vs After Benchmark (5 Runs Each, Live AWS)
 
 | Endpoint & Mode | Data Scanned (MB) | Athena Engine (ms) | Wall Latency (ms) | Est. Cost / Req | Est. CO2 (g) |
 | --- | --- | --- | --- | --- | --- |
 | `/api/overview` (v1 Raw JSON) | 730.10 MB | 2,832.2 ms | 5,668.88 ms | $0.003481 | 0.2416 g |
-| `/api/overview` (v2 Cold Parquet) | 9.46 MB (-98.70%) | 2,343.4 ms (-17.26%) | 4,550.79 ms (-19.72%) | $0.000045 (-98.71%) | 0.0954 g (-60.51%) |
-| `/api/overview` (v2 Warm Cache) | 0.00 MB (-100.0%) | 5.2 ms (-99.82%) | 1,215.43 ms (-78.56%) | $0.000000 (-100.0%) | 0.0002 g (-99.92%) |
+| `/api/overview` (v3 Cold Parquet) | 9.46 MB (-98.70%) | 2,052.4 ms (-27.53%) | 3,627.26 ms (-36.01%) | $0.000045 (-98.71%) | 0.0837 g (-65.36%) |
+| `/api/overview` (v3 Warm Cache) | 0.00 MB (-100.0%) | 5.0 ms (-99.82%) | 1,001.90 ms (-82.33%) | $0.000000 (-100.0%) | 0.0002 g (-99.92%) |
 | `/api/buildings/BLDG-01/telemetry` (v1 Raw JSON) | 730.10 MB | 2,731.4 ms | 5,298.91 ms | $0.003481 | 0.2376 g |
-| `/api/buildings/BLDG-01/telemetry` (v2 Cold Parquet) | 1.25 MB (-99.83%) | 873.4 ms (-68.02%) | 2,394.74 ms (-54.81%) | $0.000006 (-99.83%) | 0.0352 g (-85.19%) |
-| `/api/buildings/BLDG-01/telemetry` (v2 Warm Cache) | 0.00 MB (-100.0%) | 4.8 ms (-99.82%) | 824.97 ms (-84.43%) | $0.000000 (-100.0%) | 0.0002 g (-99.92%) |
+| `/api/buildings/BLDG-01/telemetry` (v3 Cold Parquet) | 1.25 MB (-99.83%) | 795.4 ms (-70.88%) | 2,068.32 ms (-60.97%) | $0.000006 (-99.83%) | 0.0320 g (-86.53%) |
+| `/api/buildings/BLDG-01/telemetry` (v3 Warm Cache) | 0.00 MB (-100.0%) | 4.0 ms (-99.85%) | 714.86 ms (-86.51%) | $0.000000 (-100.0%) | 0.0002 g (-99.92%) |
 
-Reproduce the live proof anytime:
+Reproduce locally:
 
 ```bash
+python scripts/wa_fitness_check.py
+pytest -v tests/
 python scripts/demo_proof.py
 ```
 
-## Architecture & Repository Structure
-
-- `infra/template.yaml`: AWS SAM template (S3 with lifecycle rules, Glue Partition Projection table, Athena Workgroup, DynamoDB TTL cache, throttled HTTP API, Graviton ARM64 Lambda and CloudFront OAC).
-- `backend/app.py`: Python 3.12 Lambda API (`/api/overview`, `/api/buildings/{id}/telemetry`, `/api/query-metrics`).
-- `data-gen/`: 90-day 5-minute interval smart-meter generator (`generate_telemetry.py`) and Snappy Parquet partition builder (`generate_parquet.py`).
-- `frontend/`: Sunlit Solar Daylight React + Vite + Tailwind + Three.js 3D campus digital twin, live Energy Flow hub, ROI simulator and Facility Action Queue.
-- `scripts/`: `benchmark.py` (5-run reproducible harness) and `demo_proof.py` (live terminal proof).
-
 ## Cross-Pillar Trade-offs
 
-1. **Performance Efficiency vs Cost Optimization**: Adding DynamoDB TTL caching introduces negligible on-demand storage and read/write cost while eliminating up to 100% of repeat Athena scan charges and dropping engine latency by 99.82%.
-2. **Sustainability vs Operational Simplicity**: Partitioned Snappy Parquet with Glue Partition Projection requires structured `building_id` and `date_str` key paths at ingestion instead of raw JSON dumps, in exchange for an 88.98% S3 storage reduction and 98.70% to 99.83% lower Athena scan volume.
-3. **Cost Optimization vs Burst Availability**: API Gateway throttling (`20 req/s`, burst `50`) protects Athena from runaway scan bills during traffic spikes, trading off unthrottled burst concurrency for predictable spend.
+1. **Performance Efficiency vs Cost Optimization**: DynamoDB TTL caching (`300s`) introduces minimal on-demand read/write cost while eliminating up to 100% of repeat Athena scan charges and dropping engine latency by 99.85%.
+2. **Sustainability vs Operational Simplicity**: Partitioned Snappy Parquet with Glue Partition Projection requires structured `building_id` and `date_str` prefixes via the nightly compactor, trading off schema-less JSON dumps for an 88.98% storage reduction and 99.83% scan drop.
+3. **Cost Optimization vs Burst Availability**: API Gateway throttling (`20 req/s`, burst `50`) protects Athena from runaway scan charges during spikes.

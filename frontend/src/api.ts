@@ -1,4 +1,10 @@
-import { BuildingTelemetryResponse, OverviewResponse, QueryMetrics } from "./types";
+import {
+  BuildingTelemetryResponse,
+  DuelResponse,
+  GuardrailsStatusResponse,
+  OverviewResponse,
+  QueryMetrics,
+} from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
 
@@ -21,6 +27,22 @@ export async function fetchBuildingTelemetry(
   );
   if (!res.ok) {
     throw new Error(`Building telemetry API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchDuel(buildingId: string): Promise<DuelResponse> {
+  const res = await fetch(`${API_BASE}/api/duel/${encodeURIComponent(buildingId)}`);
+  if (!res.ok) {
+    throw new Error(`Duel API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchGuardrailsStatus(): Promise<GuardrailsStatusResponse> {
+  const res = await fetch(`${API_BASE}/api/guardrails/status`);
+  if (!res.ok) {
+    throw new Error(`Guardrails status API error (${res.status})`);
   }
   return res.json();
 }

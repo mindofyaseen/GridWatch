@@ -1,0 +1,79 @@
+{
+  "generated_at_utc": "2026-11-30T11:48:24.293427+00:00",
+  "function_name": "gridwatch-api-handler",
+  "architecture": "arm64",
+  "winner": {
+    "memory_mb": 512,
+    "durations_ms": [
+      1448.55,
+      967.2,
+      1024.37
+    ],
+    "avg_duration_ms": 1146.71,
+    "billed_gb_seconds_per_req": 0.573355,
+    "estimated_cost_per_1m_usd": 7.8448,
+    "efficiency_score": 1.1897
+  },
+  "measurements": [
+    {
+      "memory_mb": 256,
+      "durations_ms": [
+        3174.48,
+        1014.36,
+        944.77
+      ],
+      "avg_duration_ms": 1711.2,
+      "billed_gb_seconds_per_req": 0.4278,
+      "estimated_cost_per_1m_usd": 5.904,
+      "efficiency_score": 1.284
+    },
+    {
+      "memory_mb": 512,
+      "durations_ms": [
+        1448.55,
+        967.2,
+        1024.37
+      ],
+      "avg_duration_ms": 1146.71,
+      "billed_gb_seconds_per_req": 0.573355,
+      "estimated_cost_per_1m_usd": 7.8448,
+      "efficiency_score": 1.1897
+    },
+    {
+      "memory_mb": 1024,
+      "durations_ms": [
+        1710.33,
+        1126.45,
+        962.6
+      ],
+      "avg_duration_ms": 1266.46,
+      "billed_gb_seconds_per_req": 1.26646,
+      "estimated_cost_per_1m_usd": 17.0862,
+      "efficiency_score": 2.0272
+    },
+    {
+      "memory_mb": 1536,
+      "durations_ms": [
+        1654.42,
+        1037.76,
+        981.39
+      ],
+      "avg_duration_ms": 1224.52,
+      "billed_gb_seconds_per_req": 1.83678,
+      "estimated_cost_per_1m_usd": 24.6905,
+      "efficiency_score": 2.652
+    },
+    {
+      "memory_mb": 1792,
+      "durations_ms": [
+        1174.22,
+        1053.29,
+        1046.66
+      ],
+      "avg_duration_ms": 1091.39,
+      "billed_gb_seconds_per_req": 1.909933,
+      "estimated_cost_per_1m_usd": 25.6659,
+      "efficiency_score": 2.6736
+    }
+  ]
+}

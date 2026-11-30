@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: GridWatch Solar and Smart-Building Energy Waste Detector SaaS Well-Architected v2
+Description: GridWatch Solar and Smart-Building Energy Waste Detector SaaS Enterprise v3
 
 Parameters:
   EnvironmentName:
@@ -194,7 +194,7 @@ Resources:
       CatalogId: !Ref AWS::AccountId
       DatabaseName: gridwatch_db
       TableInput:
-        Name: smart_meter_telemetry
+        Name: smart_meter_telemetry_parquet
         Description: Snappy-compressed partitioned Parquet smart-meter telemetry with Athena Partition Projection
         TableType: EXTERNAL_TABLE
         Parameters:
@@ -230,6 +230,73 @@ Resources:
             - Name: region_zone
               Type: string
             - Name: timestamp
+              Type: string
+            - Name: hour_of_day
+              Type: int
+            - Name: consumed_kwh
+              Type: double
+            - Name: solar_generated_kwh
+              Type: double
+            - Name: grid_import_kwh
+              Type: double
+            - Name: hvac_kwh
+              Type: double
+            - Name: lighting_kwh
+              Type: double
+            - Name: chiller_kwh
+              Type: double
+            - Name: ev_charger_kwh
+              Type: double
+            - Name: waste_kwh
+              Type: double
+            - Name: tariff_usd_per_kwh
+              Type: double
+            - Name: cost_usd
+              Type: double
+            - Name: waste_cost_usd
+              Type: double
+            - Name: anomaly_type
+              Type: string
+            - Name: anomaly_severity
+              Type: string
+            - Name: outside_temp_c
+              Type: double
+            - Name: occupancy_pct
+              Type: double
+
+  GridWatchLegacyJsonTable:
+    Type: AWS::Glue::Table
+    DependsOn: GridWatchGlueDatabase
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: gridwatch_db
+      TableInput:
+        Name: smart_meter_telemetry_legacy_json
+        Description: Legacy v1 uncompressed unpartitioned JSON table used strictly for live v1 vs v2 duel proof
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: json
+          compressionType: none
+        StorageDescriptor:
+          Location: !Sub "s3://${TelemetryBucket}/telemetry/"
+          InputFormat: org.apache.hadoop.mapred.TextInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.openx.data.jsonserde.JsonSerDe
+            Parameters:
+              ignore.malformed.json: "true"
+          Columns:
+            - Name: building_id
+              Type: string
+            - Name: building_name
+              Type: string
+            - Name: building_type
+              Type: string
+            - Name: region_zone
+              Type: string
+            - Name: timestamp
+              Type: string
+            - Name: date_str
               Type: string
             - Name: hour_of_day
               Type: int
@@ -314,7 +381,8 @@ Resources:
       Environment:
         Variables:
           GLUE_DATABASE: gridwatch_db
-          GLUE_TABLE: smart_meter_telemetry
+          GLUE_TABLE: smart_meter_telemetry_parquet
+          LEGACY_JSON_TABLE: smart_meter_telemetry_legacy_json
           ATHENA_WORKGROUP: !Ref GridWatchAthenaWorkgroup
           ATHENA_OUTPUT_BUCKET: !Ref AthenaResultsBucket
           TELEMETRY_BUCKET: !Ref TelemetryBucket
@@ -358,12 +426,154 @@ Resources:
             ApiId: !Ref GridWatchHttpApi
             Path: /api/buildings/{id}/telemetry
             Method: GET
+        DuelRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/duel/{building_id}
+            Method: GET
+        GuardrailsStatusRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/guardrails/status
+            Method: GET
         QueryMetricsRoute:
           Type: HttpApi
           Properties:
             ApiId: !Ref GridWatchHttpApi
             Path: /api/query-metrics
             Method: GET
+
+  GridWatchCompactorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: gridwatch-parquet-compactor
+      CodeUri: ../backend/
+      Handler: compactor.lambda_handler
+      Timeout: 120
+      MemorySize: 256
+      Environment:
+        Variables:
+          TELEMETRY_BUCKET: !Ref TelemetryBucket
+          GLUE_DATABASE: gridwatch_db
+          LEGACY_JSON_TABLE: smart_meter_telemetry_legacy_json
+          PARQUET_TABLE: smart_meter_telemetry_parquet
+          ATHENA_WORKGROUP: !Ref GridWatchAthenaWorkgroup
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref TelemetryBucket
+        - S3CrudPolicy:
+            BucketName: !Ref AthenaResultsBucket
+        - Statement:
+            - Effect: Allow
+              Action:
+                - athena:StartQueryExecution
+                - athena:GetQueryExecution
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - glue:GetDatabase
+                - glue:GetTable
+                - glue:GetPartitions
+              Resource: "*"
+      Events:
+        NightlyCompactionSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(1 day)
+            Description: Daily compaction check for raw landing telemetry to partitioned Snappy Parquet
+            Enabled: true
+
+  GridWatchOpsAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: gridwatch-ops-alerts
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
+
+  GridWatchApiP95DurationAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: gridwatch-api-p95-duration
+      AlarmDescription: Alerts when GridWatchApiFunction P95 latency exceeds 5000 ms
+      Namespace: AWS/Lambda
+      MetricName: Duration
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref GridWatchApiFunction
+      ExtendedStatistic: p95
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 5000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref GridWatchOpsAlertsTopic
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
+
+  GridWatchApiErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: gridwatch-api-lambda-errors
+      AlarmDescription: Alerts when GridWatchApiFunction reports any invocation error
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref GridWatchApiFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref GridWatchOpsAlertsTopic
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
+
+  GridWatchHttpApi5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: gridwatch-http-api-5xx
+      AlarmDescription: Alerts when GridWatchHttpApi returns 5xx errors
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref GridWatchHttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref GridWatchOpsAlertsTopic
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
 
 Outputs:
   ApiEndpoint:
@@ -390,3 +600,6 @@ Outputs:
   QueryCacheTableName:
     Description: DynamoDB TTL query cache table name
     Value: !Ref GridWatchQueryCache
+  OpsAlertsTopicArn:
+    Description: SNS topic ARN for CloudWatch operational alarms
+    Value: !Ref GridWatchOpsAlertsTopic

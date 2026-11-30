@@ -15,11 +15,18 @@ RESET = "\033[0m"
 
 
 def fetch_live(url):
-    t0 = time.perf_counter()
-    with urllib.request.urlopen(url, timeout=60) as resp:
-        payload = json.loads(resp.read().decode("utf-8"))
-        wall_ms = round((time.perf_counter() - t0) * 1000.0, 1)
-        return resp.status, wall_ms, payload.get("query_metrics", {})
+    last_err = None
+    for _ in range(3):
+        try:
+            t0 = time.perf_counter()
+            with urllib.request.urlopen(url, timeout=60) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+                wall_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+                return resp.status, wall_ms, payload.get("query_metrics", {})
+        except Exception as err:
+            last_err = err
+            time.sleep(0.5)
+    raise last_err
 
 
 def main():

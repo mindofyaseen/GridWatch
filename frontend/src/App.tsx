@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Search, Sun } from "lucide-react";
+import { Printer, RefreshCw, Search, Sun } from "lucide-react";
 import { fetchBuildingTelemetry, fetchOverview } from "./api";
 import { ActionCenter, ActionStatus } from "./components/ActionCenter";
 import { ExecutiveOverview } from "./components/ExecutiveOverview";
+import { GuardrailsPanel } from "./components/GuardrailsPanel";
+import { LiveAwsDuel } from "./components/LiveAwsDuel";
 import { MicrogridScene3D } from "./components/MicrogridScene3D";
 import { QueryCostMeter } from "./components/QueryCostMeter";
 import { SavingsSimulator } from "./components/SavingsSimulator";
@@ -159,7 +161,7 @@ export function App() {
   return (
     <div className="min-h-screen bg-[#f7f6f2] text-[#0f2419]">
       {/* Sunlit Product Navigation */}
-      <header className="sticky top-0 z-30 border-b border-[#0f2419]/10 bg-[#f7f6f2]/90 backdrop-blur-md">
+      <header className="no-print sticky top-0 z-30 border-b border-[#0f2419]/10 bg-[#f7f6f2]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-10">
           <div className="flex items-center gap-8">
             <a href="#top" className="flex items-center gap-2.5">
@@ -200,7 +202,7 @@ export function App() {
                 onClick={() => scrollToSection("architecture")}
                 className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
-                Cloud Proof
+                Live AWS Duel
               </button>
             </nav>
           </div>
@@ -216,7 +218,7 @@ export function App() {
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search facilities"
-                className="h-8 w-44 rounded-lg border border-[#0f2419]/15 bg-white pl-8 pr-3 text-xs text-[#0f2419] placeholder-[#737d78] focus:border-[#059669] focus:outline-none lg:w-52"
+                className="h-8 w-40 rounded-lg border border-[#0f2419]/15 bg-white pl-8 pr-3 text-xs text-[#0f2419] placeholder-[#737d78] focus:border-[#059669] focus:outline-none lg:w-48"
               />
               {matchingQuickBuildings.length > 0 && (
                 <div className="absolute right-0 mt-1 w-64 rounded-xl border border-[#0f2419]/15 bg-white p-1 shadow-xl">
@@ -243,9 +245,17 @@ export function App() {
                 onClick={() => handleSelectBuilding(null, false)}
                 className="h-8 cursor-pointer rounded-lg border border-[#0f2419]/15 bg-white px-2.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5]"
               >
-                All 12 buildings
+                All 12
               </button>
             )}
+
+            <button
+              onClick={() => window.print()}
+              className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f2419]/15 bg-white px-2.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5] sm:inline-flex"
+            >
+              <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
+              Print Brief
+            </button>
 
             <button
               onClick={() =>
@@ -264,10 +274,10 @@ export function App() {
             </button>
 
             <button
-              onClick={() => scrollToSection("simulator")}
+              onClick={() => scrollToSection("architecture")}
               className="hidden h-8 cursor-pointer rounded-lg bg-[#0f2419] px-3.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#1a3a29] sm:inline-flex sm:items-center"
             >
-              Calculate savings
+              Run AWS Duel
             </button>
           </div>
         </div>
@@ -293,7 +303,7 @@ export function App() {
             </h1>
 
             <p className="max-w-lg text-[16px] leading-relaxed text-[#526058]">
-              Track rooftop PV generation, detect after-hours HVAC waste and eliminate peak-tariff spikes across your entire commercial portfolio in real time.
+              Track rooftop PV generation, simulate live equipment faults and eliminate peak-tariff spikes across your entire commercial portfolio in real time.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -304,10 +314,10 @@ export function App() {
                 Inspect portfolio
               </button>
               <button
-                onClick={() => scrollToSection("simulator")}
+                onClick={() => scrollToSection("architecture")}
                 className="h-11 cursor-pointer rounded-xl border border-[#0f2419]/15 bg-white px-5 text-[14px] font-medium text-[#0f2419] transition-colors duration-150 hover:bg-[#efece5]"
               >
-                Open ROI simulator
+                Run live AWS duel
               </button>
             </div>
 
@@ -342,10 +352,10 @@ export function App() {
                 buildingDetail={buildingDetail}
                 onSelectBuilding={(id) => handleSelectBuilding(id, false)}
                 onNavigateSection={scrollToSection}
-                heightClass="h-[520px]"
+                heightClass="h-[540px]"
               />
             ) : (
-              <div className="solar-card flex h-[520px] items-center justify-center rounded-2xl text-sm text-[#737d78]">
+              <div className="solar-card flex h-[540px] items-center justify-center rounded-2xl text-sm text-[#737d78]">
                 Loading sunlit 3D solar campus...
               </div>
             )}
@@ -367,7 +377,7 @@ export function App() {
               {selectedBuildingId && (
                 <button
                   onClick={() => handleSelectBuilding(null, false)}
-                  className="h-9 cursor-pointer rounded-lg border border-[#0f2419]/15 bg-white px-3.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5]"
+                  className="no-print h-9 cursor-pointer rounded-lg border border-[#0f2419]/15 bg-white px-3.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5]"
                 >
                   Reset to all 12 buildings
                 </button>
@@ -415,13 +425,22 @@ export function App() {
         {/* Section 4: Facility Action Center */}
         {overview && (
           <section id="actions" className="space-y-8 border-t border-[#0f2419]/10 py-16">
-            <div>
-              <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
-                Facility action center
-              </h2>
-              <p className="mt-1 text-[14px] text-[#526058]">
-                Prioritized engineering interventions and executive CSV export
-              </p>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
+                  Facility action center
+                </h2>
+                <p className="mt-1 text-[14px] text-[#526058]">
+                  Prioritized engineering interventions, executive CSV export and print brief
+                </p>
+              </div>
+              <button
+                onClick={() => window.print()}
+                className="no-print flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f2419]/15 bg-white px-3.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5]"
+              >
+                <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
+                Print / Save Executive PDF Brief
+              </button>
             </div>
 
             <ActionCenter
@@ -437,17 +456,21 @@ export function App() {
           </section>
         )}
 
-        {/* Section 5: Live AWS Well-Architected Proof */}
+        {/* Section 5: Live AWS Duel Arena, Guardrails & Cloud Proof */}
         {overview && (
           <section id="architecture" className="space-y-8 border-t border-[#0f2419]/10 py-16">
             <div>
               <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
-                AWS Well-Architected cloud proof
+                AWS Well-Architected duel & guardrails
               </h2>
               <p className="mt-1 text-[14px] text-[#526058]">
-                Verified live telemetry query efficiency across partitioned Snappy Parquet, DynamoDB TTL cache and Graviton ARM64
+                Verified live telemetry efficiency across partitioned Snappy Parquet, DynamoDB TTL cache and Graviton ARM64
               </p>
             </div>
+
+            <LiveAwsDuel buildings={overview.buildings} />
+
+            <GuardrailsPanel />
 
             <QueryCostMeter
               metrics={queryMetrics}
@@ -458,7 +481,6 @@ export function App() {
           </section>
         )}
 
-        {/* Sunlit Footer */}
         <footer className="border-t border-[#0f2419]/10 py-10 text-xs text-[#737d78]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
@@ -467,7 +489,7 @@ export function App() {
               <span>Commercial solar and smart-building energy intelligence on AWS</span>
             </div>
             <div className="font-mono">
-              Well-Architected 4.4/5 | 99.83% Athena scan reduction
+              Well-Architected Enterprise v3 | 99.83% Athena scan reduction
             </div>
           </div>
         </footer>
