@@ -102,11 +102,11 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-medium text-[#ededed]">
+          <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
             Savings and tariff simulator
           </h2>
-          <p className="mt-0.5 text-[13px] text-[#85858b]">
-            Calibrated against live telemetry for {scopeLabel}
+          <p className="mt-1 text-[14px] text-[#526058]">
+            Calibrated against live AWS telemetry for {scopeLabel}
           </p>
         </div>
 
@@ -119,10 +119,10 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
             <button
               key={p.id}
               onClick={() => applyPreset(p.id)}
-              className={`h-8 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors duration-150 ${
+              className={`h-9 cursor-pointer rounded-lg border px-3.5 text-xs font-medium transition-colors duration-150 ${
                 activePreset === p.id
-                  ? "border-white/20 bg-[#232325] text-[#ededed]"
-                  : "border-white/[0.08] bg-transparent text-[#85858b] hover:text-[#ededed]"
+                  ? "border-[#0f2419] bg-[#0f2419] text-white"
+                  : "border-[#0f2419]/15 bg-white text-[#526058] hover:text-[#0f2419]"
               }`}
             >
               {p.label}
@@ -132,13 +132,13 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="space-y-5 rounded-xl border border-white/[0.08] bg-[#19191b] p-6 lg:col-span-5">
-          <div className="text-[14px] font-medium text-[#ededed]">Parameters</div>
+        <div className="solar-card space-y-5 rounded-2xl p-6 lg:col-span-5">
+          <div className="text-[15px] font-semibold text-[#0f2419]">Operational parameters</div>
 
           <div>
             <div className="mb-2 flex justify-between text-[13px]">
-              <span className="text-[#a1a1a6]">Electricity tariff</span>
-              <span className="font-mono text-[#ededed]">${tariff.toFixed(2)} / kWh</span>
+              <span className="text-[#526058]">Electricity tariff</span>
+              <span className="font-mono font-medium text-[#0f2419]">${tariff.toFixed(2)} / kWh</span>
             </div>
             <input
               type="range"
@@ -150,14 +150,14 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
                 setActivePreset("custom");
                 setTariff(parseFloat(e.target.value));
               }}
-              className="w-full cursor-pointer accent-[#ededed]"
+              className="w-full cursor-pointer accent-[#0f2419]"
             />
           </div>
 
           <div>
             <div className="mb-2 flex justify-between text-[13px]">
-              <span className="text-[#a1a1a6]">After-hours HVAC cutoff</span>
-              <span className="font-mono text-[#ededed]">{hvacCutoffPct}%</span>
+              <span className="text-[#526058]">After-hours HVAC cutoff</span>
+              <span className="font-mono font-medium text-[#059669]">{hvacCutoffPct}%</span>
             </div>
             <input
               type="range"
@@ -169,14 +169,14 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
                 setActivePreset("custom");
                 setHvacCutoffPct(parseInt(e.target.value, 10));
               }}
-              className="w-full cursor-pointer accent-[#4cc38a]"
+              className="w-full cursor-pointer accent-[#059669]"
             />
           </div>
 
           <div>
             <div className="mb-2 flex justify-between text-[13px]">
-              <span className="text-[#a1a1a6]">Solar self-consumption target</span>
-              <span className="font-mono text-[#ededed]">{solarTargetPct}%</span>
+              <span className="text-[#526058]">Solar self-consumption target</span>
+              <span className="font-mono font-medium text-[#d97706]">{solarTargetPct}%</span>
             </div>
             <input
               type="range"
@@ -188,14 +188,14 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
                 setActivePreset("custom");
                 setSolarTargetPct(parseInt(e.target.value, 10));
               }}
-              className="w-full cursor-pointer accent-[#4cc38a]"
+              className="w-full cursor-pointer accent-[#d97706]"
             />
           </div>
 
           <div>
             <div className="mb-2 flex justify-between text-[13px]">
-              <span className="text-[#a1a1a6]">Chiller efficiency gain</span>
-              <span className="font-mono text-[#ededed]">{chillerGainPct}%</span>
+              <span className="text-[#526058]">Chiller efficiency gain</span>
+              <span className="font-mono font-medium text-[#0f2419]">{chillerGainPct}%</span>
             </div>
             <input
               type="range"
@@ -207,39 +207,39 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
                 setActivePreset("custom");
                 setChillerGainPct(parseInt(e.target.value, 10));
               }}
-              className="w-full cursor-pointer accent-[#ededed]"
+              className="w-full cursor-pointer accent-[#0f2419]"
             />
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#19191b] p-6 lg:col-span-7">
-          <div className="grid grid-cols-1 gap-4 border-b border-white/[0.08] pb-5 sm:grid-cols-3">
+        <div className="solar-card flex flex-col justify-between rounded-2xl p-6 lg:col-span-7">
+          <div className="grid grid-cols-1 gap-4 border-b border-[#0f2419]/10 pb-5 sm:grid-cols-3">
             <div>
-              <div className="text-[13px] text-[#a1a1a6]">Projected annual savings</div>
-              <div className="mt-1.5 font-mono text-[28px] font-medium leading-none text-[#4cc38a]">
+              <div className="text-[13px] text-[#526058]">Projected annual savings</div>
+              <div className="mt-1.5 font-mono text-[28px] font-semibold leading-none text-[#059669]">
                 ${results.annualUsdSavings.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
-              <div className="mt-2 text-xs text-[#85858b]">
+              <div className="mt-2 text-xs text-[#737d78]">
                 {results.totalSavedKwh.toLocaleString(undefined, { maximumFractionDigits: 0 })} kWh recovered
               </div>
             </div>
 
             <div>
-              <div className="text-[13px] text-[#a1a1a6]">Monthly bill reduction</div>
-              <div className="mt-1.5 font-mono text-[28px] font-medium leading-none text-[#ededed]">
+              <div className="text-[13px] text-[#526058]">Monthly bill reduction</div>
+              <div className="mt-1.5 font-mono text-[28px] font-semibold leading-none text-[#0f2419]">
                 {results.billReductionPct.toFixed(1)}%
               </div>
-              <div className="mt-2 text-xs text-[#85858b]">
+              <div className="mt-2 text-xs text-[#737d78]">
                 Payback {results.paybackMonths.toFixed(1)} months
               </div>
             </div>
 
             <div>
-              <div className="text-[13px] text-[#a1a1a6]">Annual CO2 avoided</div>
-              <div className="mt-1.5 font-mono text-[28px] font-medium leading-none text-[#ededed]">
+              <div className="text-[13px] text-[#526058]">Annual CO2 avoided</div>
+              <div className="mt-1.5 font-mono text-[28px] font-semibold leading-none text-[#d97706]">
                 {results.co2TonsAvoided.toLocaleString(undefined, { maximumFractionDigits: 1 })} t
               </div>
-              <div className="mt-2 text-xs text-[#85858b]">
+              <div className="mt-2 text-xs text-[#737d78]">
                 Scope 2 grid reduction
               </div>
             </div>
@@ -248,27 +248,27 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
           <div className="mt-5 h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={results.breakdownChart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(237,237,237,0.06)" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,36,25,0.07)" />
                 <XAxis
                   dataKey="lever"
-                  tick={{ fill: "#85858b", fontSize: 12 }}
-                  axisLine={{ stroke: "rgba(237,237,237,0.08)" }}
+                  tick={{ fill: "#526058", fontSize: 12 }}
+                  axisLine={{ stroke: "rgba(15,36,25,0.1)" }}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fill: "#85858b", fontSize: 11, fontFamily: "IBM Plex Mono" }}
+                  tick={{ fill: "#737d78", fontSize: 11, fontFamily: "JetBrains Mono" }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#141415",
-                    borderColor: "rgba(237,237,237,0.12)",
-                    borderRadius: "8px",
+                    backgroundColor: "#ffffff",
+                    borderColor: "rgba(15,36,25,0.12)",
+                    borderRadius: "10px",
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="savingsUsd" name="Annual Savings (USD)" fill="#4cc38a" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="savingsUsd" name="Annual Savings (USD)" fill="#059669" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

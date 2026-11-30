@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
+import { RefreshCw, Search, Sun } from "lucide-react";
 import { fetchBuildingTelemetry, fetchOverview } from "./api";
 import { ActionCenter, ActionStatus } from "./components/ActionCenter";
 import { ExecutiveOverview } from "./components/ExecutiveOverview";
 import { MicrogridScene3D } from "./components/MicrogridScene3D";
 import { QueryCostMeter } from "./components/QueryCostMeter";
 import { SavingsSimulator } from "./components/SavingsSimulator";
+import { SolarEnergyFlow } from "./components/SolarEnergyFlow";
 import { TelemetryCharts } from "./components/TelemetryCharts";
 import {
   BuildingTelemetryResponse,
@@ -156,46 +157,48 @@ export function App() {
       : [];
 
   return (
-    <div className="min-h-screen bg-[#141415] text-[#ededed]">
-      {/* Quiet Sticky Product Navigation */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#141415]/90 backdrop-blur-md">
+    <div className="min-h-screen bg-[#f7f6f2] text-[#0f2419]">
+      {/* Sunlit Product Navigation */}
+      <header className="sticky top-0 z-30 border-b border-[#0f2419]/10 bg-[#f7f6f2]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-10">
           <div className="flex items-center gap-8">
             <a href="#top" className="flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full bg-[#4cc38a]" />
-              <span className="text-[17px] font-medium tracking-tight text-[#ededed]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0f2419] text-[#f59e0b]">
+                <Sun className="h-4 w-4" strokeWidth={2} />
+              </div>
+              <span className="text-[17px] font-semibold tracking-tight text-[#0f2419]">
                 GridWatch
               </span>
             </a>
 
-            <nav className="hidden items-center gap-6 text-[13px] text-[#a1a1a6] md:flex">
+            <nav className="hidden items-center gap-6 text-[13px] font-medium text-[#526058] md:flex">
               <button
                 onClick={() => scrollToSection("twin")}
-                className="cursor-pointer transition-colors duration-150 hover:text-[#ededed]"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
-                3D Campus
+                3D Solar Campus
               </button>
               <button
                 onClick={() => scrollToSection("overview")}
-                className="cursor-pointer transition-colors duration-150 hover:text-[#ededed]"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
                 Portfolio
               </button>
               <button
                 onClick={() => scrollToSection("simulator")}
-                className="cursor-pointer transition-colors duration-150 hover:text-[#ededed]"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
                 ROI Simulator
               </button>
               <button
                 onClick={() => scrollToSection("actions")}
-                className="cursor-pointer transition-colors duration-150 hover:text-[#ededed]"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
                 Action Center
               </button>
               <button
                 onClick={() => scrollToSection("architecture")}
-                className="cursor-pointer transition-colors duration-150 hover:text-[#ededed]"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
                 Cloud Proof
               </button>
@@ -205,7 +208,7 @@ export function App() {
           <div className="flex items-center gap-2.5">
             <div className="relative hidden sm:block">
               <Search
-                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#85858b]"
+                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#737d78]"
                 strokeWidth={1.5}
               />
               <input
@@ -213,10 +216,10 @@ export function App() {
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search facilities"
-                className="h-8 w-44 rounded-lg border border-white/[0.08] bg-[#19191b] pl-8 pr-3 text-xs text-[#ededed] placeholder-[#85858b] focus:border-white/25 focus:outline-none lg:w-52"
+                className="h-8 w-44 rounded-lg border border-[#0f2419]/15 bg-white pl-8 pr-3 text-xs text-[#0f2419] placeholder-[#737d78] focus:border-[#059669] focus:outline-none lg:w-52"
               />
               {matchingQuickBuildings.length > 0 && (
-                <div className="absolute right-0 mt-1 w-64 rounded-lg border border-white/[0.12] bg-[#19191b] p-1 shadow-xl">
+                <div className="absolute right-0 mt-1 w-64 rounded-xl border border-[#0f2419]/15 bg-white p-1 shadow-xl">
                   {matchingQuickBuildings.slice(0, 5).map((b) => (
                     <button
                       key={b.building_id}
@@ -225,10 +228,10 @@ export function App() {
                         setQuickSearch("");
                         scrollToSection("twin");
                       }}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[#232325]"
+                      className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs hover:bg-[#f7f6f2]"
                     >
-                      <span className="text-[#ededed]">{b.building_name}</span>
-                      <span className="font-mono text-[11px] text-[#85858b]">{b.building_id}</span>
+                      <span className="font-medium text-[#0f2419]">{b.building_name}</span>
+                      <span className="font-mono text-[11px] text-[#737d78]">{b.building_id}</span>
                     </button>
                   ))}
                 </div>
@@ -238,7 +241,7 @@ export function App() {
             {selectedBuildingId && (
               <button
                 onClick={() => handleSelectBuilding(null, false)}
-                className="h-8 cursor-pointer rounded-lg border border-white/[0.08] bg-[#232325] px-2.5 text-xs text-[#ededed] hover:bg-[#2c2c30]"
+                className="h-8 cursor-pointer rounded-lg border border-[#0f2419]/15 bg-white px-2.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5]"
               >
                 All 12 buildings
               </button>
@@ -251,10 +254,10 @@ export function App() {
                   : loadOverview(false)
               }
               disabled={loading}
-              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#19191b] px-3 text-xs text-[#a1a1a6] transition-colors duration-150 hover:text-[#ededed] disabled:opacity-50"
+              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f2419]/15 bg-white px-3 text-xs font-medium text-[#526058] transition-colors duration-150 hover:text-[#0f2419] disabled:opacity-50"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#4cc38a]" : ""}`}
+                className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#059669]" : ""}`}
                 strokeWidth={1.5}
               />
               Sync
@@ -262,7 +265,7 @@ export function App() {
 
             <button
               onClick={() => scrollToSection("simulator")}
-              className="hidden h-8 cursor-pointer rounded-lg bg-[#ededed] px-3.5 text-xs font-medium text-[#141415] transition-colors duration-150 hover:bg-white sm:inline-flex sm:items-center"
+              className="hidden h-8 cursor-pointer rounded-lg bg-[#0f2419] px-3.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#1a3a29] sm:inline-flex sm:items-center"
             >
               Calculate savings
             </button>
@@ -272,61 +275,61 @@ export function App() {
 
       <main id="top" className="mx-auto max-w-[1440px] px-6 lg:px-10">
         {error && (
-          <div className="mt-6 rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#e5484d]">
+          <div className="mt-6 rounded-xl border border-[#dc2626]/30 bg-[#fef2f2] px-4 py-3 text-xs text-[#991b1b]">
             {error}
           </div>
         )}
 
-        {/* Section 1: Grand Asymmetric Product Showcase Hero + Live 3D Campus */}
+        {/* Section 1: Sunlit Product Showcase Hero + 3D Solar Campus */}
         <section id="twin" className="grid grid-cols-1 items-center gap-10 py-12 lg:grid-cols-12 lg:py-16">
           <div className="space-y-6 lg:col-span-5">
-            <div className="flex items-center gap-2 text-xs text-[#a1a1a6]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4cc38a]" />
-              <span>Live AWS telemetry across {overview?.buildings.length || 12} commercial buildings</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#d97706]/25 bg-[#fffbeb] px-3 py-1 text-xs font-medium text-[#b45309]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
+              <span>Live AWS solar telemetry across {overview?.buildings.length || 12} facilities</span>
             </div>
 
-            <h1 className="text-[36px] font-medium leading-[1.08] tracking-[-0.02em] text-[#ededed] sm:text-[48px]">
-              Commercial energy waste, detected before the utility bill arrives
+            <h1 className="text-[36px] font-semibold leading-[1.08] tracking-[-0.02em] text-[#0f2419] sm:text-[48px]">
+              Solar microgrid intelligence for commercial buildings
             </h1>
 
-            <p className="max-w-lg text-[16px] leading-relaxed text-[#a1a1a6]">
-              GridWatch monitors 5-minute smart-meter intervals and rooftop solar microgrids to pinpoint after-hours HVAC overrides, chiller drift and peak-tariff spikes.
+            <p className="max-w-lg text-[16px] leading-relaxed text-[#526058]">
+              Track rooftop PV generation, detect after-hours HVAC waste and eliminate peak-tariff spikes across your entire commercial portfolio in real time.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <button
                 onClick={() => scrollToSection("overview")}
-                className="h-11 cursor-pointer rounded-lg bg-[#ededed] px-5 text-[14px] font-medium text-[#141415] transition-colors duration-150 hover:bg-white"
+                className="h-11 cursor-pointer rounded-xl bg-[#0f2419] px-5 text-[14px] font-medium text-white transition-colors duration-150 hover:bg-[#1a3a29]"
               >
                 Inspect portfolio
               </button>
               <button
                 onClick={() => scrollToSection("simulator")}
-                className="h-11 cursor-pointer rounded-lg border border-white/[0.08] bg-[#232325] px-5 text-[14px] font-medium text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors duration-150 hover:bg-[#2c2c30]"
+                className="h-11 cursor-pointer rounded-xl border border-[#0f2419]/15 bg-white px-5 text-[14px] font-medium text-[#0f2419] transition-colors duration-150 hover:bg-[#efece5]"
               >
                 Open ROI simulator
               </button>
             </div>
 
-            {/* 3 Quiet Live Proof Figures */}
-            <div className="grid grid-cols-3 gap-6 border-t border-white/[0.08] pt-6">
+            {/* 3 Live Proof Figures */}
+            <div className="grid grid-cols-3 gap-6 border-t border-[#0f2419]/10 pt-6">
               <div>
-                <div className="font-mono text-2xl font-medium text-[#ededed]">
+                <div className="font-mono text-2xl font-semibold text-[#0f2419]">
                   ${monthlyWasteUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </div>
-                <div className="mt-1 text-xs text-[#85858b]">Monthly waste</div>
+                <div className="mt-1 text-xs text-[#737d78]">Monthly waste</div>
               </div>
               <div>
-                <div className="font-mono text-2xl font-medium text-[#4cc38a]">
+                <div className="font-mono text-2xl font-semibold text-[#059669]">
                   ${annualSavingsUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </div>
-                <div className="mt-1 text-xs text-[#85858b]">Annual savings</div>
+                <div className="mt-1 text-xs text-[#737d78]">Annual savings</div>
               </div>
               <div>
-                <div className="font-mono text-2xl font-medium text-[#ededed]">
+                <div className="font-mono text-2xl font-semibold text-[#d97706]">
                   {activeSolarOffset.toFixed(1)}%
                 </div>
-                <div className="mt-1 text-xs text-[#85858b]">Solar offset</div>
+                <div className="mt-1 text-xs text-[#737d78]">Solar offset</div>
               </div>
             </div>
           </div>
@@ -342,34 +345,43 @@ export function App() {
                 heightClass="h-[520px]"
               />
             ) : (
-              <div className="flex h-[520px] items-center justify-center rounded-xl border border-white/[0.08] bg-[#19191b] text-sm text-[#85858b]">
-                Loading 3D campus digital twin...
+              <div className="solar-card flex h-[520px] items-center justify-center rounded-2xl text-sm text-[#737d78]">
+                Loading sunlit 3D solar campus...
               </div>
             )}
           </div>
         </section>
 
-        {/* Section 2: Executive Portfolio & Live Charts */}
+        {/* Section 2: Live Microgrid Energy Flow + Portfolio Performance */}
         {overview && (
-          <section id="overview" className="space-y-8 border-t border-white/[0.08] py-16">
+          <section id="overview" className="space-y-8 border-t border-[#0f2419]/10 py-16">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="text-[28px] font-medium tracking-[-0.01em] text-[#ededed]">
+                <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
                   Portfolio performance
                 </h2>
-                <p className="mt-1 text-[14px] text-[#a1a1a6]">
+                <p className="mt-1 text-[14px] text-[#526058]">
                   Live 90-day telemetry for {scopeLabel}
                 </p>
               </div>
               {selectedBuildingId && (
                 <button
                   onClick={() => handleSelectBuilding(null, false)}
-                  className="h-9 cursor-pointer rounded-lg border border-white/[0.08] bg-[#232325] px-3.5 text-xs font-medium text-[#ededed] hover:bg-[#2c2c30]"
+                  className="h-9 cursor-pointer rounded-lg border border-[#0f2419]/15 bg-white px-3.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5]"
                 >
                   Reset to all 12 buildings
                 </button>
               )}
             </div>
+
+            <SolarEnergyFlow
+              consumedKwh={activeConsumedKwh}
+              solarKwh={activeSolarKwh}
+              wasteKwh={activeWasteKwh}
+              wasteUsd={activeWasteCost}
+              solarOffsetPct={activeSolarOffset}
+              scopeLabel={scopeLabel}
+            />
 
             <ExecutiveOverview
               buildings={overview.buildings}
@@ -391,7 +403,7 @@ export function App() {
         )}
 
         {/* Section 3: Savings & Tariff Simulator */}
-        <section id="simulator" className="border-t border-white/[0.08] py-16">
+        <section id="simulator" className="border-t border-[#0f2419]/10 py-16">
           <SavingsSimulator
             totalConsumedKwh={activeConsumedKwh}
             totalSolarKwh={activeSolarKwh}
@@ -402,12 +414,12 @@ export function App() {
 
         {/* Section 4: Facility Action Center */}
         {overview && (
-          <section id="actions" className="space-y-8 border-t border-white/[0.08] py-16">
+          <section id="actions" className="space-y-8 border-t border-[#0f2419]/10 py-16">
             <div>
-              <h2 className="text-[28px] font-medium tracking-[-0.01em] text-[#ededed]">
+              <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
                 Facility action center
               </h2>
-              <p className="mt-1 text-[14px] text-[#a1a1a6]">
+              <p className="mt-1 text-[14px] text-[#526058]">
                 Prioritized engineering interventions and executive CSV export
               </p>
             </div>
@@ -427,12 +439,12 @@ export function App() {
 
         {/* Section 5: Live AWS Well-Architected Proof */}
         {overview && (
-          <section id="architecture" className="space-y-8 border-t border-white/[0.08] py-16">
+          <section id="architecture" className="space-y-8 border-t border-[#0f2419]/10 py-16">
             <div>
-              <h2 className="text-[28px] font-medium tracking-[-0.01em] text-[#ededed]">
+              <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
                 AWS Well-Architected cloud proof
               </h2>
-              <p className="mt-1 text-[14px] text-[#a1a1a6]">
+              <p className="mt-1 text-[14px] text-[#526058]">
                 Verified live telemetry query efficiency across partitioned Snappy Parquet, DynamoDB TTL cache and Graviton ARM64
               </p>
             </div>
@@ -446,13 +458,13 @@ export function App() {
           </section>
         )}
 
-        {/* Quiet Engineering Footer */}
-        <footer className="border-t border-white/[0.08] py-10 text-xs text-[#85858b]">
+        {/* Sunlit Footer */}
+        <footer className="border-t border-[#0f2419]/10 py-10 text-xs text-[#737d78]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#4cc38a]" />
-              <span className="font-medium text-[#ededed]">GridWatch</span>
-              <span>Solar and smart-building energy intelligence on AWS</span>
+              <span className="h-2 w-2 rounded-full bg-[#059669]" />
+              <span className="font-semibold text-[#0f2419]">GridWatch</span>
+              <span>Commercial solar and smart-building energy intelligence on AWS</span>
             </div>
             <div className="font-mono">
               Well-Architected 4.4/5 | 99.83% Athena scan reduction
