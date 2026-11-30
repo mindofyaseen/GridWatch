@@ -10,6 +10,7 @@ import { GuardrailsPanel } from "./components/GuardrailsPanel";
 import { AppSectionId, JudgeTourOverlay } from "./components/JudgeTourOverlay";
 import { LiveAwsDuel } from "./components/LiveAwsDuel";
 import { MicrogridScene3D } from "./components/MicrogridScene3D";
+import { ProductExplainer } from "./components/ProductExplainer";
 import { QueryCostMeter } from "./components/QueryCostMeter";
 import { RulesAndIngestPanel } from "./components/RulesAndIngestPanel";
 import { SavingsSimulator } from "./components/SavingsSimulator";
@@ -448,6 +449,16 @@ export function App() {
             )}
           </div>
         </section>
+
+        {/* Plain-English Product Explainer for New Visitors */}
+        <ProductExplainer
+          onNavigateSection={scrollToSection}
+          onStartTour={() => {
+            setTourStep(0);
+            setTourOpen(true);
+            scrollToSection("overview");
+          }}
+        />
 
         {/* Section 2: Live Microgrid Energy Flow + Portfolio Performance */}
         {overview && (

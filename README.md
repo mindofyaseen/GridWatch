@@ -9,6 +9,13 @@
 
 GridWatch is an enterprise-grade Solar and Smart-Building Energy Waste Detector SaaS built on AWS for commercial buildings and solar microgrids.
 
+## What Is GridWatch? (Plain-English Overview)
+
+Commercial buildings routinely waste 15% to 30% of their electricity on after-hours HVAC overrides, drifting chillers and uncoordinated EV charging during peak utility tariffs. **GridWatch** turns 5-minute smart-meter and rooftop solar telemetry into an interactive 3D campus command center where:
+1. **CFOs and Sustainability Directors** see exact monthly energy waste in USD, annualized savings potential and Scope 2 plus cloud carbon impact.
+2. **Facility Engineers** inspect a 24-hour sun-arc 3D campus twin, pinpoint waste on a 12x24 heatmap, simulate equipment faults, forecast 7-day solar and battery dispatch and create persistent AWS work orders.
+3. **Cloud Architects** verify live Well-Architected efficiency (`5.0 / 5` maturity, `0` open findings, `-99.83%` Athena scan drop) directly in the browser.
+
 - **Well-Architected Journey (`v1` to `v5`)**: [docs/WELL_ARCHITECTED_JOURNEY.md](docs/WELL_ARCHITECTED_JOURNEY.md)
 - **Architecture Decision Records (`docs/adr/`)**: [ADR-001](docs/adr/ADR-001-parquet-partition-projection.md) | [ADR-002](docs/adr/ADR-002-dynamodb-ttl-cache-and-prewarmer.md) | [ADR-003](docs/adr/ADR-003-graviton-arm64-power-tuning.md) | [ADR-004](docs/adr/ADR-004-ci-well-architected-fitness-gate.md)
 
