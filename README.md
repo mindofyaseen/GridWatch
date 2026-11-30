@@ -1,6 +1,16 @@
 # GridWatch
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-CloudFront%20HTTPS-059669?style=flat-square&logo=amazon-aws)](https://d1669xqhgwkqrb.cloudfront.net)
+[![Well-Architected Maturity](https://img.shields.io/badge/WAR%20Maturity-5.0%20%2F%205%20(0%20Open)-059669?style=flat-square)](docs/WELL_ARCHITECTED_JOURNEY.md)
+[![Cold Parquet Scan](https://img.shields.io/badge/Cold%20Athena%20Scan--99.83%25-0284c7?style=flat-square)](docs/adr/ADR-001-parquet-partition-projection.md)
+[![CI Fitness Gate](https://img.shields.io/badge/CI%20Fitness%20Gate-12%20%2F%2012%20PASS-059669?style=flat-square)](docs/adr/ADR-004-ci-well-architected-fitness-gate.md)
+[![Pytest Suite](https://img.shields.io/badge/Pytest-45%20%2F%2045%20PASS-059669?style=flat-square)](tests/)
+[![License](https://img.shields.io/badge/License-MIT-0f2419?style=flat-square)](LICENSE)
+
 GridWatch is an enterprise-grade Solar and Smart-Building Energy Waste Detector SaaS built on AWS for commercial buildings and solar microgrids.
+
+- **Well-Architected Journey (`v1` to `v5`)**: [docs/WELL_ARCHITECTED_JOURNEY.md](docs/WELL_ARCHITECTED_JOURNEY.md)
+- **Architecture Decision Records (`docs/adr/`)**: [ADR-001](docs/adr/ADR-001-parquet-partition-projection.md) | [ADR-002](docs/adr/ADR-002-dynamodb-ttl-cache-and-prewarmer.md) | [ADR-003](docs/adr/ADR-003-graviton-arm64-power-tuning.md) | [ADR-004](docs/adr/ADR-004-ci-well-architected-fitness-gate.md)
 
 ## Live Links & Diff
 
