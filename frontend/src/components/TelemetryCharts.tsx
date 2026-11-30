@@ -40,18 +40,18 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
     : [];
 
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <div className="rounded-xl border border-slate-800 bg-[#0d1421] p-4">
-        <div className="mb-3 flex items-center justify-between">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="glass-panel rounded-2xl p-5">
+        <div className="mb-4 flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-semibold text-slate-100">
-              30-Day Energy Consumption vs Solar & Waste
+            <h3 className="text-sm font-semibold text-white">
+              30-day consumption, solar and waste
             </h3>
             <p className="text-xs text-slate-400">
-              Daily smart-meter telemetry for {scopeLabel}
+              Daily kWh telemetry for {scopeLabel}
             </p>
           </div>
-          <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
+          <span className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-cyan-300">
             kWh / day
           </span>
         </div>
@@ -60,19 +60,19 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
             <AreaChart data={dailySeries}>
               <defs>
                 <linearGradient id="colorConsumed" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.35} />
+                  <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.3} />
                   <stop offset="95%" stopColor="#38bdf8" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="colorSolar" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#22c55e" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="colorWaste" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ef4444" stopOpacity={0.45} />
+                  <stop offset="5%" stopColor="#ef4444" stopOpacity={0.4} />
                   <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1b283d" />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
               <XAxis
                 dataKey="date"
                 tick={{ fill: "#94a3b8", fontSize: 11 }}
@@ -81,9 +81,9 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
               <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: "#070b12",
-                  borderColor: "#1b283d",
-                  borderRadius: "8px",
+                  backgroundColor: "#0f172a",
+                  borderColor: "rgba(255,255,255,0.12)",
+                  borderRadius: "10px",
                   fontSize: "12px",
                 }}
               />
@@ -99,7 +99,7 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
                 type="monotone"
                 dataKey="solar_generated_kwh"
                 name="Solar kWh"
-                stroke="#10b981"
+                stroke="#22c55e"
                 fillOpacity={1}
                 fill="url(#colorSolar)"
               />
@@ -117,20 +117,20 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
       </div>
 
       {hourlyProfile && hourlyProfile.length > 0 ? (
-        <div className="rounded-xl border border-slate-800 bg-[#0d1421] p-4">
-          <div className="mb-3 flex items-center justify-between">
+        <div className="glass-panel rounded-2xl p-5">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-slate-100">
-                24-Hour Load & Waste Profile
+              <h3 className="text-sm font-semibold text-white">
+                24-hour load and waste profile
               </h3>
               <p className="text-xs text-slate-400">
                 Average 5-minute interval kWh by hour of day
               </p>
             </div>
             {equipmentData.length > 0 && (
-              <div className="flex gap-2 font-mono text-[10px] text-slate-300">
+              <div className="flex flex-wrap gap-1.5 font-mono text-[10px] text-slate-300">
                 {equipmentData.map((eq) => (
-                  <span key={eq.name} className="rounded bg-slate-800/80 px-1.5 py-0.5">
+                  <span key={eq.name} className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5">
                     {eq.name}: {(eq.kwh / 1000).toFixed(0)} MWh
                   </span>
                 ))}
@@ -140,7 +140,7 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={hourlyProfile}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1b283d" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                 <XAxis
                   dataKey="hour"
                   tick={{ fill: "#94a3b8", fontSize: 11 }}
@@ -149,38 +149,38 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
                 <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#070b12",
-                    borderColor: "#1b283d",
-                    borderRadius: "8px",
+                    backgroundColor: "#0f172a",
+                    borderColor: "rgba(255,255,255,0.12)",
+                    borderRadius: "10px",
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="avg_consumed_kwh" name="Avg Consumed kWh" fill="#38bdf8" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="avg_solar_kwh" name="Avg Solar kWh" fill="#10b981" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="avg_waste_kwh" name="Avg Waste kWh" fill="#ef4444" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="avg_consumed_kwh" name="Avg Consumed kWh" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="avg_solar_kwh" name="Avg Solar kWh" fill="#22c55e" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="avg_waste_kwh" name="Avg Waste kWh" fill="#ef4444" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-800 bg-[#0d1421] p-4">
-          <div className="mb-3 flex items-center justify-between">
+        <div className="glass-panel rounded-2xl p-5">
+          <div className="mb-4 flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-semibold text-slate-100">
-                Daily Waste Financial Impact
+              <h3 className="text-sm font-semibold text-white">
+                Daily waste financial impact
               </h3>
               <p className="text-xs text-slate-400">
                 Estimated USD lost per day across active buildings
               </p>
             </div>
-            <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] text-amber-300">
+            <span className="rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-amber-300">
               USD / day
             </span>
           </div>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dailySeries}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1b283d" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
                 <XAxis
                   dataKey="date"
                   tick={{ fill: "#94a3b8", fontSize: 11 }}
@@ -189,13 +189,13 @@ export const TelemetryCharts: React.FC<TelemetryChartsProps> = ({
                 <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#070b12",
-                    borderColor: "#1b283d",
-                    borderRadius: "8px",
+                    backgroundColor: "#0f172a",
+                    borderColor: "rgba(255,255,255,0.12)",
+                    borderRadius: "10px",
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="waste_cost_usd" name="Waste Cost (USD)" fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="waste_cost_usd" name="Waste Cost (USD)" fill="#f59e0b" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -98,20 +98,20 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
   };
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0d1421] p-4">
+    <div className="glass-panel rounded-2xl p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-white">
-            Facility Action Queue
+          <h3 className="text-base font-semibold text-white">
+            Facility action queue
           </h3>
           <p className="text-xs text-slate-400">
-            Track engineering remediation workflows and export executive CSV reports
+            Update engineering remediation status and export executive CSV reports
           </p>
         </div>
 
         <button
           onClick={exportCsv}
-          className="flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-medium text-cyan-200 transition hover:bg-cyan-500/25"
+          className="flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
         >
           <Download className="h-3.5 w-3.5" />
           Export Executive CSV Report
@@ -119,7 +119,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
       </div>
 
       {/* Filters */}
-      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs">
+      <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-white/[0.08] bg-[#090d16]/70 p-3 text-xs">
         <div className="flex items-center gap-1.5 text-slate-400">
           <Filter className="h-3.5 w-3.5" />
           <span>Severity:</span>
@@ -128,10 +128,10 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
           <button
             key={sev}
             onClick={() => setSeverityFilter(sev)}
-            className={`rounded px-2.5 py-1 font-medium transition ${
+            className={`cursor-pointer rounded-lg px-2.5 py-1 font-medium transition ${
               severityFilter === sev
-                ? "bg-cyan-500/20 text-cyan-200 border border-cyan-500/40"
-                : "bg-slate-900 text-slate-400 hover:text-slate-200"
+                ? "bg-white/15 text-white"
+                : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-200"
             }`}
           >
             {sev}
@@ -145,10 +145,10 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
           <button
             key={cat}
             onClick={() => setCategoryFilter(cat)}
-            className={`rounded px-2.5 py-1 font-medium transition ${
+            className={`cursor-pointer rounded-lg px-2.5 py-1 font-medium transition ${
               categoryFilter === cat
-                ? "bg-emerald-500/20 text-emerald-200 border border-emerald-500/40"
-                : "bg-slate-900 text-slate-400 hover:text-slate-200"
+                ? "bg-emerald-500/20 text-emerald-300"
+                : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-200"
             }`}
           >
             {cat}
@@ -159,7 +159,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
       {/* Action List */}
       <div className="max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
         {filtered.length === 0 ? (
-          <div className="rounded-lg border border-slate-800 bg-slate-950/50 p-6 text-center text-xs text-slate-400">
+          <div className="rounded-xl border border-white/[0.06] bg-[#090d16]/50 p-6 text-center text-xs text-slate-400">
             No anomalies match the selected severity and category filters.
           </div>
         ) : (
@@ -171,43 +171,39 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
             return (
               <div
                 key={`${k}-${idx}`}
-                className="rounded-lg border border-slate-800 bg-slate-950/60 p-3"
+                className="rounded-xl border border-white/[0.07] bg-[#090d16]/60 p-3.5 transition hover:border-white/15"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
-                        isCritical
-                          ? "border-rose-500/30 bg-rose-500/20 text-rose-300"
-                          : "border-amber-500/30 bg-amber-500/20 text-amber-300"
+                      className={`h-2 w-2 rounded-full ${
+                        isCritical ? "bg-rose-400" : "bg-amber-400"
                       }`}
-                    >
-                      {item.severity}
-                    </span>
+                    />
                     <button
                       onClick={() => onSelectBuilding(item.building_id)}
-                      className="text-sm font-semibold text-white hover:text-cyan-300"
+                      className="cursor-pointer text-sm font-semibold text-white hover:text-emerald-300"
                     >
                       {item.title}
                     </button>
-                    <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">
+                    <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300">
                       {item.system}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs text-rose-300">
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-xs font-semibold text-rose-300">
                       ${item.waste_cost_usd.toLocaleString()} lost
                     </span>
                     <select
                       value={wfStatus}
                       onChange={(e) => onUpdateStatus(k, e.target.value as ActionStatus)}
-                      className={`rounded border px-2 py-1 text-[11px] font-medium focus:outline-none ${
+                      className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium focus:outline-none ${
                         wfStatus === "Resolved"
                           ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
                           : wfStatus === "In Progress"
                           ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                          : "border-slate-700 bg-slate-900 text-slate-200"
+                          : "border-white/15 bg-slate-900 text-slate-200"
                       }`}
                     >
                       <option value="Open">Open</option>
@@ -218,19 +214,19 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                 </div>
 
                 <div className="mt-1.5 flex items-center gap-2 text-xs text-slate-400">
-                  <span className="font-mono text-slate-300">
+                  <span className="font-medium text-slate-300">
                     {item.building_name || item.building_id}
                   </span>
                   <span>|</span>
-                  <span>{item.occurrences.toLocaleString()} intervals flagged</span>
+                  <span className="font-mono">{item.occurrences.toLocaleString()} intervals</span>
                   {wfStatus === "Resolved" && (
                     <span className="flex items-center gap-1 text-emerald-400">
-                      <CheckCircle2 className="h-3 w-3" /> Verified
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Resolved
                     </span>
                   )}
                 </div>
 
-                <div className="mt-2 flex items-start gap-2 rounded bg-slate-900/90 p-2 text-xs text-slate-300">
+                <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-white/[0.03] p-2.5 text-xs text-slate-300">
                   <Wrench className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
                   <span>{item.recommendation}</span>
                 </div>

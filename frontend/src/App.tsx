@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Activity,
+  Award,
   Box,
   Calculator,
   LayoutDashboard,
@@ -165,42 +166,105 @@ export function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#070b12] text-slate-100">
-      {/* Persistent Top Navigation Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-[#070b12]/95 backdrop-blur">
-        <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-400">
-                <Zap className="h-5 w-5" />
+    <div className="flex min-h-screen flex-col bg-[#090d16] text-slate-100 lg:flex-row">
+      {/* Left Command Rail (Desktop) */}
+      <aside className="flex w-full shrink-0 flex-col justify-between border-b border-white/[0.08] bg-[#0b101b] p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+        <div>
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-slate-950">
+              <Zap className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-white">GridWatch</h1>
+              <div className="flex items-center gap-1.5 text-[11px] text-emerald-400">
+                <Activity className="h-3 w-3" />
+                <span>{error ? "API disconnected" : "Live AWS connected"}</span>
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="text-lg font-bold tracking-tight text-white">GridWatch</h1>
-                  <span className="flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] uppercase text-emerald-300">
-                    <Activity className="h-3 w-3" />
-                    {error ? "API Error" : "Live AWS Connected"}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-400">
-                  Solar Microgrid & Commercial Building Energy Waste SaaS
-                </p>
+            </div>
+          </div>
+
+          <nav className="mt-6 flex gap-1.5 overflow-x-auto lg:flex-col">
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
+                    isActive
+                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+                      : "text-slate-400 border border-transparent hover:bg-white/[0.04] hover:text-slate-100"
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 ${isActive ? "text-emerald-400" : "text-slate-500"}`} />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Scope Selector */}
+          {overview && (
+            <div className="mt-6 hidden border-t border-white/[0.08] pt-5 lg:block">
+              <label className="block text-xs font-medium text-slate-400">
+                Active facility scope
+              </label>
+              <select
+                value={selectedBuildingId || "ALL"}
+                onChange={(e) =>
+                  handleSelectBuilding(e.target.value === "ALL" ? null : e.target.value, false)
+                }
+                className="mt-2 w-full cursor-pointer rounded-xl border border-white/10 bg-[#090d16] px-3 py-2 text-xs text-slate-200 focus:border-emerald-500/60 focus:outline-none"
+              >
+                <option value="ALL">All 12 Commercial Buildings</option>
+                {overview.buildings.map((b) => (
+                  <option key={b.building_id} value={b.building_id}>
+                    {b.building_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Well-Architected Badge */}
+        <div className="mt-4 hidden rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-xs lg:block">
+          <div className="flex items-center gap-1.5 font-semibold text-emerald-300">
+            <Award className="h-3.5 w-3.5" />
+            <span>Well-Architected 4.4/5</span>
+          </div>
+          <div className="mt-1 font-mono text-[11px] text-slate-400">
+            99.83% Athena scan drop
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <div className="flex-1">
+        <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#090d16]/85 px-4 py-3 backdrop-blur-md sm:px-6">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold text-white">
+                {tabs.find((t) => t.id === activeTab)?.label}
+              </div>
+              <div className="text-xs text-slate-400">
+                Viewing telemetry for <span className="text-emerald-400">{scopeLabel}</span>
               </div>
             </div>
 
-            {/* Quick Building Search & Refresh */}
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2.5">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-2 h-3.5 w-3.5 text-slate-400" />
                 <input
                   type="text"
                   value={quickSearch}
                   onChange={(e) => setQuickSearch(e.target.value)}
                   placeholder="Jump to building..."
-                  className="w-48 rounded-lg border border-slate-700 bg-slate-950 py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+                  className="w-44 rounded-xl border border-white/10 bg-[#0b101b] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder-slate-500 focus:border-emerald-500/60 focus:outline-none sm:w-56"
                 />
                 {matchingQuickBuildings.length > 0 && (
-                  <div className="absolute right-0 mt-1 w-64 rounded-lg border border-slate-700 bg-slate-950 p-1 shadow-2xl">
+                  <div className="absolute right-0 mt-1 w-64 rounded-xl border border-white/15 bg-slate-950 p-1 shadow-2xl">
                     {matchingQuickBuildings.slice(0, 5).map((b) => (
                       <button
                         key={b.building_id}
@@ -208,10 +272,10 @@ export function App() {
                           handleSelectBuilding(b.building_id, false);
                           setQuickSearch("");
                         }}
-                        className="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs hover:bg-slate-800"
+                        className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs hover:bg-white/10"
                       >
                         <span className="font-medium text-slate-100">{b.building_name}</span>
-                        <span className="font-mono text-[10px] text-cyan-400">{b.building_id}</span>
+                        <span className="font-mono text-[10px] text-emerald-400">{b.building_id}</span>
                       </button>
                     ))}
                   </div>
@@ -221,9 +285,9 @@ export function App() {
               {selectedBuildingId && (
                 <button
                   onClick={() => handleSelectBuilding(null, false)}
-                  className="rounded-lg border border-cyan-500/40 bg-cyan-950/60 px-2.5 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-900/70"
+                  className="cursor-pointer rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
                 >
-                  Scope: {selectedBuildingId} (Reset)
+                  Reset Scope
                 </button>
               )}
 
@@ -234,113 +298,91 @@ export function App() {
                     : loadOverview(false)
                 }
                 disabled={loading}
-                className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-white disabled:opacity-50"
+                className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-cyan-400" : ""}`} />
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-400" : ""}`} />
                 Refresh
               </button>
             </div>
           </div>
+        </header>
 
-          {/* 4 Interactive SaaS View Tabs */}
-          <nav className="mt-3 flex flex-wrap gap-2">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
-                    isActive
-                      ? "border-cyan-500/60 bg-cyan-500/15 text-white"
-                      : "border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:text-slate-200"
-                  }`}
-                >
-                  <Icon className={`h-3.5 w-3.5 ${isActive ? "text-cyan-400" : ""}`} />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
+        <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+          {error && (
+            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+              {error}
+            </div>
+          )}
 
-      <main className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
-        {error && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-            {error}
-          </div>
-        )}
+          {activeTab === "overview" && overview && (
+            <div className="space-y-6">
+              <ExecutiveOverview
+                buildings={overview.buildings}
+                totalWasteUsd={activeWasteCost}
+                solarOffsetPct={activeSolarOffset}
+                totalAnomalies={activeAnomaliesCount}
+                selectedBuildingId={selectedBuildingId}
+                onSelectBuilding={(id) => handleSelectBuilding(id, false)}
+                onNavigateTab={(t) => setActiveTab(t)}
+              />
+              <TelemetryCharts
+                dailySeries={activeDailySeries}
+                hourlyProfile={buildingDetail?.hourly_profile}
+                equipmentBreakdown={buildingDetail?.equipment_breakdown}
+                scopeLabel={scopeLabel}
+              />
+            </div>
+          )}
 
-        {activeTab === "overview" && overview && (
-          <div className="space-y-5">
-            <ExecutiveOverview
-              buildings={overview.buildings}
-              totalWasteUsd={activeWasteCost}
-              solarOffsetPct={activeSolarOffset}
-              totalAnomalies={activeAnomaliesCount}
-              selectedBuildingId={selectedBuildingId}
-              onSelectBuilding={(id) => handleSelectBuilding(id, false)}
-              onNavigateTab={(t) => setActiveTab(t)}
-            />
-            <TelemetryCharts
-              dailySeries={activeDailySeries}
-              hourlyProfile={buildingDetail?.hourly_profile}
-              equipmentBreakdown={buildingDetail?.equipment_breakdown}
+          {activeTab === "twin" && overview && (
+            <div className="space-y-6">
+              <MicrogridScene3D
+                buildings={overview.buildings}
+                selectedBuildingId={selectedBuildingId}
+                buildingDetail={buildingDetail}
+                onSelectBuilding={(id) => handleSelectBuilding(id, false)}
+                onNavigateTab={(t) => setActiveTab(t)}
+              />
+              <TelemetryCharts
+                dailySeries={activeDailySeries}
+                hourlyProfile={buildingDetail?.hourly_profile}
+                equipmentBreakdown={buildingDetail?.equipment_breakdown}
+                scopeLabel={scopeLabel}
+              />
+            </div>
+          )}
+
+          {activeTab === "simulator" && (
+            <SavingsSimulator
+              totalConsumedKwh={activeConsumedKwh}
+              totalSolarKwh={activeSolarKwh}
+              totalWasteKwh={activeWasteKwh}
               scopeLabel={scopeLabel}
             />
-          </div>
-        )}
+          )}
 
-        {activeTab === "twin" && overview && (
-          <div className="space-y-5">
-            <MicrogridScene3D
-              buildings={overview.buildings}
-              selectedBuildingId={selectedBuildingId}
-              buildingDetail={buildingDetail}
-              onSelectBuilding={(id) => handleSelectBuilding(id, false)}
-              onNavigateTab={(t) => setActiveTab(t)}
-            />
-            <TelemetryCharts
-              dailySeries={activeDailySeries}
-              hourlyProfile={buildingDetail?.hourly_profile}
-              equipmentBreakdown={buildingDetail?.equipment_breakdown}
-              scopeLabel={scopeLabel}
-            />
-          </div>
-        )}
-
-        {activeTab === "simulator" && (
-          <SavingsSimulator
-            totalConsumedKwh={activeConsumedKwh}
-            totalSolarKwh={activeSolarKwh}
-            totalWasteKwh={activeWasteKwh}
-            scopeLabel={scopeLabel}
-          />
-        )}
-
-        {activeTab === "actions" && overview && (
-          <div className="space-y-5">
-            <QueryCostMeter
-              metrics={queryMetrics}
-              loading={loading}
-              buildings={overview.buildings}
-              onRunQuery={handleRunCloudProofQuery}
-            />
-            <ActionCenter
-              anomalies={activeAnomalies}
-              buildings={overview.buildings}
-              actionStatuses={actionStatuses}
-              onUpdateStatus={handleUpdateActionStatus}
-              onSelectBuilding={(id) => {
-                handleSelectBuilding(id, false);
-                setActiveTab("twin");
-              }}
-            />
-          </div>
-        )}
-      </main>
+          {activeTab === "actions" && overview && (
+            <div className="space-y-6">
+              <QueryCostMeter
+                metrics={queryMetrics}
+                loading={loading}
+                buildings={overview.buildings}
+                onRunQuery={handleRunCloudProofQuery}
+              />
+              <ActionCenter
+                anomalies={activeAnomalies}
+                buildings={overview.buildings}
+                actionStatuses={actionStatuses}
+                onUpdateStatus={handleUpdateActionStatus}
+                onSelectBuilding={(id) => {
+                  handleSelectBuilding(id, false);
+                  setActiveTab("twin");
+                }}
+              />
+            </div>
+          )}
+        </main>
+      </div>
     </div>
   );
 }
