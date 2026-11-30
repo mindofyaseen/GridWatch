@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Compass, Printer, RefreshCw, Search, Sun } from "lucide-react";
+import { Briefcase, Compass, Cpu, Printer, RefreshCw, Search, Sun, Wrench } from "lucide-react";
 import { fetchBuildingTelemetry, fetchOverview } from "./api";
 import { ActionCenter, ActionStatus } from "./components/ActionCenter";
+import { CursorSpotlight } from "./components/CursorSpotlight";
 import { EsgBoardroomPanel } from "./components/EsgBoardroomPanel";
 import { ExecutiveOverview } from "./components/ExecutiveOverview";
 import { GuardrailsPanel } from "./components/GuardrailsPanel";
@@ -20,6 +21,7 @@ import {
 } from "./types";
 
 const STORAGE_KEY = "gridwatch_action_statuses_v1";
+type RoleFocus = "cfo" | "facility" | "architect";
 
 export function App() {
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
@@ -31,6 +33,7 @@ export function App() {
   const [quickSearch, setQuickSearch] = useState<string>("");
   const [tourOpen, setTourOpen] = useState<boolean>(false);
   const [tourStep, setTourStep] = useState<number>(0);
+  const [roleFocus, setRoleFocus] = useState<RoleFocus>("cfo");
 
   const [actionStatuses, setActionStatuses] = useState<Record<string, ActionStatus>>(() => {
     try {
@@ -171,58 +174,79 @@ export function App() {
         )
       : [];
 
+  const roleHighlight =
+    roleFocus === "cfo"
+      ? {
+          headline: `Capture $${annualSavingsUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}/yr in avoidable energy spend`,
+          detail: "Prioritize HVAC setback and peak-tariff shaving across the top-waste buildings, or export a boardroom ESG brief.",
+          ctaLabel: "Open ESG Brief",
+          ctaTarget: "esg",
+        }
+      : roleFocus === "facility"
+      ? {
+          headline: `${activeAnomaliesCount.toLocaleString()} equipment anomalies detected across ${overview?.buildings.length || 12} facilities`,
+          detail: "Inspect the 12x24 hourly heatmap or inject live faults in the 3D Campus Twin to preview engineering action plans.",
+          ctaLabel: "Open 12x24 Heatmap",
+          ctaTarget: "heatmap",
+        }
+      : {
+          headline: "99.83% Athena scan reduction with 0 open Well-Architected findings",
+          detail: "Run the live v1 vs v4 AWS Duel against real S3 Snappy Parquet and DynamoDB TTL cache on Graviton2.",
+          ctaLabel: "Run Live AWS Duel",
+          ctaTarget: "architecture",
+        };
+
   return (
-    <div className="min-h-screen bg-[#0B1120] text-slate-100">
-      {/* Dark Industrial Flagship Navigation */}
-      <header className="no-print sticky top-0 z-30 border-b border-slate-800/90 bg-[#0B1120]/90 backdrop-blur-md">
+    <div className="relative min-h-screen bg-[#f7f6f2] text-[#0f2419]">
+      <CursorSpotlight />
+
+      {/* Sunlit Product Navigation */}
+      <header className="no-print sticky top-0 z-30 border-b border-[#0f2419]/10 bg-[#f7f6f2]/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-6 lg:px-10">
           <div className="flex items-center gap-7">
             <a href="#top" className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#10B981] text-[#04140D]">
-                <Sun className="h-4 w-4" strokeWidth={2.25} />
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0f2419] text-[#f59e0b]">
+                <Sun className="h-4 w-4" strokeWidth={2} />
               </div>
-              <span className="text-[17px] font-bold tracking-tight text-white">
+              <span className="text-[17px] font-semibold tracking-tight text-[#0f2419]">
                 GridWatch
-              </span>
-              <span className="hidden rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#10B981] sm:inline">
-                v4
               </span>
             </a>
 
-            <nav className="hidden items-center gap-5 text-[13px] font-medium text-slate-400 lg:flex">
+            <nav className="hidden items-center gap-5 text-[13px] font-medium text-[#526058] lg:flex">
               <button
                 onClick={() => scrollToSection("twin")}
-                className="cursor-pointer transition-colors duration-150 hover:text-white"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
-                3D Twin
+                3D Solar Campus
               </button>
               <button
                 onClick={() => scrollToSection("overview")}
-                className="cursor-pointer transition-colors duration-150 hover:text-white"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
                 Portfolio
               </button>
               <button
                 onClick={() => scrollToSection("heatmap")}
-                className="cursor-pointer transition-colors duration-150 hover:text-white"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
                 12x24 Heatmap
               </button>
               <button
+                onClick={() => scrollToSection("simulator")}
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
+              >
+                ROI Simulator
+              </button>
+              <button
                 onClick={() => scrollToSection("esg")}
-                className="cursor-pointer transition-colors duration-150 hover:text-white"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
                 ESG Brief
               </button>
               <button
-                onClick={() => scrollToSection("actions")}
-                className="cursor-pointer transition-colors duration-150 hover:text-white"
-              >
-                Actions
-              </button>
-              <button
                 onClick={() => scrollToSection("architecture")}
-                className="cursor-pointer transition-colors duration-150 hover:text-white"
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
                 Live AWS Duel
               </button>
@@ -232,7 +256,7 @@ export function App() {
           <div className="flex items-center gap-2.5">
             <div className="relative hidden sm:block">
               <Search
-                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500"
+                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#737d78]"
                 strokeWidth={1.5}
               />
               <input
@@ -240,10 +264,10 @@ export function App() {
                 value={quickSearch}
                 onChange={(e) => setQuickSearch(e.target.value)}
                 placeholder="Search facilities"
-                className="h-8 w-36 rounded-lg border border-slate-700 bg-[#111827] pl-8 pr-3 text-xs text-slate-100 placeholder-slate-500 focus:border-[#10B981] focus:outline-none lg:w-44"
+                className="h-8 w-36 rounded-lg border border-[#0f2419]/15 bg-white pl-8 pr-3 text-xs text-[#0f2419] placeholder-[#737d78] focus:border-[#059669] focus:outline-none lg:w-44"
               />
               {matchingQuickBuildings.length > 0 && (
-                <div className="absolute right-0 mt-1 w-64 rounded-xl border border-slate-700 bg-[#111827] p-1 shadow-2xl">
+                <div className="absolute right-0 mt-1 w-64 rounded-xl border border-[#0f2419]/15 bg-white p-1 shadow-xl">
                   {matchingQuickBuildings.slice(0, 5).map((b) => (
                     <button
                       key={b.building_id}
@@ -252,10 +276,10 @@ export function App() {
                         setQuickSearch("");
                         scrollToSection("twin");
                       }}
-                      className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs hover:bg-slate-800"
+                      className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs hover:bg-[#f7f6f2]"
                     >
-                      <span className="font-medium text-white">{b.building_name}</span>
-                      <span className="font-mono text-[11px] text-slate-400">{b.building_id}</span>
+                      <span className="font-medium text-[#0f2419]">{b.building_name}</span>
+                      <span className="font-mono text-[11px] text-[#737d78]">{b.building_id}</span>
                     </button>
                   ))}
                 </div>
@@ -265,7 +289,7 @@ export function App() {
             {selectedBuildingId && (
               <button
                 onClick={() => handleSelectBuilding(null, false)}
-                className="h-8 cursor-pointer rounded-lg border border-slate-700 bg-[#111827] px-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                className="h-8 cursor-pointer rounded-lg border border-[#0f2419]/15 bg-white px-2.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5]"
               >
                 All 12
               </button>
@@ -277,7 +301,7 @@ export function App() {
                 setTourOpen(true);
                 scrollToSection("overview");
               }}
-              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#10B981] px-3 text-xs font-semibold text-[#04140D] transition hover:bg-[#34D399]"
+              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#059669] px-3 text-xs font-semibold text-white transition hover:bg-[#047857]"
             >
               <Compass className="h-3.5 w-3.5" />
               Start 60s Guided Tour
@@ -290,10 +314,10 @@ export function App() {
                   : loadOverview(false)
               }
               disabled={loading}
-              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111827] px-3 text-xs font-medium text-slate-300 transition-colors duration-150 hover:text-white disabled:opacity-50"
+              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f2419]/15 bg-white px-3 text-xs font-medium text-[#526058] transition-colors duration-150 hover:text-[#0f2419] disabled:opacity-50"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#10B981]" : ""}`}
+                className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#059669]" : ""}`}
                 strokeWidth={1.5}
               />
               Sync
@@ -301,7 +325,7 @@ export function App() {
 
             <button
               onClick={() => window.print()}
-              className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111827] px-2.5 text-xs font-medium text-slate-300 hover:text-white md:inline-flex"
+              className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f2419]/15 bg-white px-2.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5] md:inline-flex"
             >
               <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
               Brief
@@ -310,63 +334,85 @@ export function App() {
         </div>
       </header>
 
-      <main id="top" className="mx-auto max-w-[1440px] px-6 lg:px-10">
+      <main id="top" className="relative z-10 mx-auto max-w-[1440px] px-6 lg:px-10">
         {error && (
-          <div className="mt-6 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-xs text-[#FCA5A5]">
+          <div className="mt-6 rounded-xl border border-[#dc2626]/30 bg-[#fef2f2] px-4 py-3 text-xs text-[#991b1b]">
             {error}
           </div>
         )}
 
-        {/* Section 1: Flagship Product Showcase Hero + 24h Sun-Arc 3D Solar Campus */}
+        {/* Section 1: Sunlit Product Showcase Hero + 24h Sun-Arc 3D Solar Campus */}
         <section id="twin" className="grid grid-cols-1 items-center gap-10 py-10 lg:grid-cols-12 lg:py-14">
           <div className="space-y-6 lg:col-span-5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/30 bg-[#10B981]/10 px-3 py-1 text-xs font-medium text-[#10B981]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#d97706]/25 bg-[#fffbeb] px-3 py-1 text-xs font-medium text-[#b45309]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
               <span>Live AWS solar telemetry across {overview?.buildings.length || 12} facilities</span>
             </div>
 
-            <h1 className="text-[34px] font-bold leading-[1.08] tracking-[-0.02em] text-white sm:text-[46px]">
-              Commercial energy intelligence on Well-Architected AWS
+            <h1 className="text-[36px] font-semibold leading-[1.08] tracking-[-0.02em] text-[#0f2419] sm:text-[46px]">
+              Solar microgrid intelligence for commercial buildings
             </h1>
 
-            <p className="max-w-lg text-[15px] leading-relaxed text-slate-400">
+            <p className="max-w-lg text-[16px] leading-relaxed text-[#526058]">
               Explore a 24-hour sun-arc 3D campus twin, isolate after-hours HVAC waste across a 12x24 heatmap and prove 99.83% Athena scan reduction live on AWS.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            {/* Interactive Business Role Focus Card */}
+            <div className="solar-card rounded-2xl p-4">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: "cfo" as const, label: "CFO / Finance", icon: Briefcase },
+                  { id: "facility" as const, label: "Facility Ops", icon: Wrench },
+                  { id: "architect" as const, label: "Cloud Architect", icon: Cpu },
+                ].map((r) => {
+                  const Icon = r.icon;
+                  return (
+                    <button
+                      key={r.id}
+                      onClick={() => setRoleFocus(r.id)}
+                      className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
+                        roleFocus === r.id
+                          ? "bg-[#0f2419] text-white"
+                          : "bg-[#f7f6f2] text-[#526058] hover:text-[#0f2419]"
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {r.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="mt-3 text-xs font-semibold text-[#0f2419]">
+                {roleHighlight.headline}
+              </div>
+              <div className="mt-1 text-xs text-[#526058]">{roleHighlight.detail}</div>
               <button
-                onClick={() => scrollToSection("overview")}
-                className="h-11 cursor-pointer rounded-xl bg-[#10B981] px-5 text-[14px] font-semibold text-[#04140D] transition hover:bg-[#34D399]"
+                onClick={() => scrollToSection(roleHighlight.ctaTarget)}
+                className="mt-2.5 cursor-pointer text-xs font-semibold text-[#059669] hover:underline"
               >
-                Inspect portfolio
-              </button>
-              <button
-                onClick={() => scrollToSection("architecture")}
-                className="h-11 cursor-pointer rounded-xl border border-slate-700 bg-[#111827] px-5 text-[14px] font-medium text-white transition hover:bg-slate-800"
-              >
-                Run live AWS duel
+                {roleHighlight.ctaLabel} →
               </button>
             </div>
 
             {/* 3 Live Proof Figures */}
-            <div className="grid grid-cols-3 gap-6 border-t border-slate-800 pt-6">
+            <div className="grid grid-cols-3 gap-6 border-t border-[#0f2419]/10 pt-5">
               <div>
-                <div className="font-mono text-2xl font-bold text-[#EF4444]">
+                <div className="font-mono text-2xl font-semibold text-[#dc2626]">
                   ${monthlyWasteUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </div>
-                <div className="mt-1 text-xs text-slate-400">Monthly waste</div>
+                <div className="mt-1 text-xs text-[#737d78]">Monthly waste</div>
               </div>
               <div>
-                <div className="font-mono text-2xl font-bold text-[#10B981]">
+                <div className="font-mono text-2xl font-semibold text-[#059669]">
                   ${annualSavingsUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </div>
-                <div className="mt-1 text-xs text-slate-400">Annual savings</div>
+                <div className="mt-1 text-xs text-[#737d78]">Annual savings</div>
               </div>
               <div>
-                <div className="font-mono text-2xl font-bold text-[#F59E0B]">
+                <div className="font-mono text-2xl font-semibold text-[#d97706]">
                   {activeSolarOffset.toFixed(1)}%
                 </div>
-                <div className="mt-1 text-xs text-slate-400">Solar offset</div>
+                <div className="mt-1 text-xs text-[#737d78]">Solar offset</div>
               </div>
             </div>
           </div>
@@ -382,8 +428,8 @@ export function App() {
                 heightClass="h-[560px]"
               />
             ) : (
-              <div className="solar-card flex h-[560px] animate-pulse items-center justify-center rounded-2xl text-sm text-slate-400">
-                Loading 24-hour 3D solar campus twin...
+              <div className="solar-card flex h-[560px] animate-pulse items-center justify-center rounded-2xl text-sm text-[#737d78]">
+                Loading sunlit 24-hour 3D solar campus...
               </div>
             )}
           </div>
@@ -391,20 +437,20 @@ export function App() {
 
         {/* Section 2: Live Microgrid Energy Flow + Portfolio Performance */}
         {overview && (
-          <section id="overview" className="space-y-8 border-t border-slate-800 py-14">
+          <section id="overview" className="space-y-8 border-t border-[#0f2419]/10 py-14">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="text-[28px] font-bold tracking-tight text-white">
+                <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
                   Portfolio performance
                 </h2>
-                <p className="mt-1 text-[14px] text-slate-400">
+                <p className="mt-1 text-[14px] text-[#526058]">
                   Live 90-day telemetry for {scopeLabel}
                 </p>
               </div>
               {selectedBuildingId && (
                 <button
                   onClick={() => handleSelectBuilding(null, false)}
-                  className="no-print h-9 cursor-pointer rounded-lg border border-slate-700 bg-[#111827] px-3.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                  className="no-print h-9 cursor-pointer rounded-lg border border-[#0f2419]/15 bg-white px-3.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5]"
                 >
                   Reset to all 12 buildings
                 </button>
@@ -440,7 +486,7 @@ export function App() {
         )}
 
         {/* Section 3: 12x24 Energy Waste & Solar Offset Heatmap */}
-        <section id="heatmap" className="border-t border-slate-800 py-14">
+        <section id="heatmap" className="border-t border-[#0f2419]/10 py-14">
           <WasteHeatmap
             onSelectBuilding={(id) => {
               void handleSelectBuilding(id, false);
@@ -450,7 +496,7 @@ export function App() {
         </section>
 
         {/* Section 4: Savings & Tariff Simulator */}
-        <section id="simulator" className="border-t border-slate-800 py-14">
+        <section id="simulator" className="border-t border-[#0f2419]/10 py-14">
           <SavingsSimulator
             totalConsumedKwh={activeConsumedKwh}
             totalSolarKwh={activeSolarKwh}
@@ -461,19 +507,19 @@ export function App() {
 
         {/* Section 5: Facility Action Center */}
         {overview && (
-          <section id="actions" className="space-y-8 border-t border-slate-800 py-14">
+          <section id="actions" className="space-y-8 border-t border-[#0f2419]/10 py-14">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="text-[28px] font-bold tracking-tight text-white">
+                <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
                   Facility action center
                 </h2>
-                <p className="mt-1 text-[14px] text-slate-400">
+                <p className="mt-1 text-[14px] text-[#526058]">
                   Prioritized engineering interventions, executive CSV export and print brief
                 </p>
               </div>
               <button
                 onClick={() => window.print()}
-                className="no-print flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-[#111827] px-3.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                className="no-print flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#0f2419]/15 bg-white px-3.5 text-xs font-medium text-[#0f2419] hover:bg-[#efece5]"
               >
                 <Printer className="h-3.5 w-3.5" strokeWidth={1.5} />
                 Print / Save Executive PDF Brief
@@ -494,18 +540,18 @@ export function App() {
         )}
 
         {/* Section 6: Dual-Carbon ESG Boardroom Report */}
-        <section id="esg" className="border-t border-slate-800 py-14">
+        <section id="esg" className="border-t border-[#0f2419]/10 py-14">
           <EsgBoardroomPanel />
         </section>
 
         {/* Section 7: Live AWS Duel Arena, 10/10 Guardrails & Cloud Proof */}
         {overview && (
-          <section id="architecture" className="space-y-8 border-t border-slate-800 py-14">
+          <section id="architecture" className="space-y-8 border-t border-[#0f2419]/10 py-14">
             <div>
-              <h2 className="text-[28px] font-bold tracking-tight text-white">
+              <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
                 AWS Well-Architected duel and 10/10 guardrails
               </h2>
-              <p className="mt-1 text-[14px] text-slate-400">
+              <p className="mt-1 text-[14px] text-[#526058]">
                 Verified live telemetry efficiency across partitioned Snappy Parquet, DynamoDB TTL cache and Graviton ARM64
               </p>
             </div>
@@ -523,14 +569,14 @@ export function App() {
           </section>
         )}
 
-        <footer className="no-print border-t border-slate-800 py-10 text-xs text-slate-400">
+        <footer className="no-print border-t border-[#0f2419]/10 py-10 text-xs text-[#737d78]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-              <span className="font-semibold text-white">GridWatch</span>
+              <span className="h-2 w-2 rounded-full bg-[#059669]" />
+              <span className="font-semibold text-[#0f2419]">GridWatch</span>
               <span>Commercial solar and smart-building energy intelligence on AWS</span>
             </div>
-            <div className="font-mono text-[#10B981]">
+            <div className="font-mono text-[#059669]">
               Well-Architected Flagship v4 | 99.83% Athena scan reduction | 0 Open Findings
             </div>
           </div>

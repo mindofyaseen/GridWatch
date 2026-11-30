@@ -101,17 +101,17 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
     <div className="solar-card rounded-2xl p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-semibold text-white">
+          <h3 className="text-base font-semibold text-[#0f2419]">
             Facility action queue
           </h3>
-          <p className="mt-0.5 text-[13px] text-slate-300">
+          <p className="mt-0.5 text-[13px] text-[#526058]">
             Track engineering remediation status and export executive CSV reports
           </p>
         </div>
 
         <button
           onClick={exportCsv}
-          className="flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-[#10B981] text-[#04140D] px-3.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#34D399]"
+          className="flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-[#0f2419] text-white px-3.5 text-xs font-medium text-[#0f2419] transition-colors duration-150 hover:bg-[#1a3a29]"
         >
           <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
           Export CSV report
@@ -119,33 +119,33 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
       </div>
 
       {/* Filters */}
-      <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3 text-xs">
-        <span className="text-slate-400">Severity</span>
+      <div className="mb-4 flex flex-wrap items-center gap-2 border-b border-[#0f2419]/10 pb-3 text-xs">
+        <span className="text-[#737d78]">Severity</span>
         {["All", "Critical", "Warning", "Optimal"].map((sev) => (
           <button
             key={sev}
             onClick={() => setSeverityFilter(sev)}
             className={`h-7 cursor-pointer rounded-md px-2.5 font-medium transition-colors duration-150 ${
               severityFilter === sev
-                ? "bg-[#10B981] text-[#04140D] text-white"
-                : "text-slate-300 hover:bg-[#0B1120] hover:text-white"
+                ? "bg-[#0f2419] text-[#0f2419]"
+                : "text-[#526058] hover:bg-[#f7f6f2] hover:text-[#0f2419]"
             }`}
           >
             {sev}
           </button>
         ))}
 
-        <span className="mx-1 text-white/15">|</span>
+        <span className="mx-1 text-[#0f2419]/15">|</span>
 
-        <span className="text-slate-400">Category</span>
+        <span className="text-[#737d78]">Category</span>
         {["All", "HVAC", "Solar", "Chiller", "Peak Tariff"].map((cat) => (
           <button
             key={cat}
             onClick={() => setCategoryFilter(cat)}
             className={`h-7 cursor-pointer rounded-md px-2.5 font-medium transition-colors duration-150 ${
               categoryFilter === cat
-                ? "bg-[#10B981]/15 text-[#10B981]"
-                : "text-slate-300 hover:bg-[#0B1120] hover:text-white"
+                ? "bg-[#ecfdf5] text-[#059669]"
+                : "text-[#526058] hover:bg-[#f7f6f2] hover:text-[#0f2419]"
             }`}
           >
             {cat}
@@ -156,7 +156,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
       {/* Action List */}
       <div className="max-h-[460px] divide-y divide-[#0f2419]/[0.06] overflow-y-auto pr-1">
         {filtered.length === 0 ? (
-          <div className="py-8 text-center text-xs text-slate-400">
+          <div className="py-8 text-center text-xs text-[#737d78]">
             No anomalies match the selected filters.
           </div>
         ) : (
@@ -176,23 +176,23 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                     />
                     <button
                       onClick={() => onSelectBuilding(item.building_id)}
-                      className="cursor-pointer text-[14px] font-medium text-white hover:underline"
+                      className="cursor-pointer text-[14px] font-medium text-[#0f2419] hover:underline"
                     >
                       {item.title}
                     </button>
-                    <span className="rounded bg-[#0B1120] px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                    <span className="rounded bg-[#f7f6f2] px-2 py-0.5 font-mono text-[11px] text-[#526058]">
                       {item.system}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-xs font-medium text-[#EF4444]">
+                    <span className="font-mono text-xs font-medium text-[#dc2626]">
                       ${item.waste_cost_usd.toLocaleString()}
                     </span>
                     <select
                       value={wfStatus}
                       onChange={(e) => onUpdateStatus(k, e.target.value as ActionStatus)}
-                      className="h-7 cursor-pointer rounded-md border border-slate-700 bg-[#0B1120] px-2 text-xs text-white focus:outline-none"
+                      className="h-7 cursor-pointer rounded-md border border-[#0f2419]/15 bg-[#f7f6f2] px-2 text-xs text-[#0f2419] focus:outline-none"
                     >
                       <option value="Open">Open</option>
                       <option value="In Progress">In Progress</option>
@@ -201,7 +201,7 @@ export const ActionCenter: React.FC<ActionCenterProps> = ({
                   </div>
                 </div>
 
-                <div className="mt-1 pl-4 text-xs text-slate-300">
+                <div className="mt-1 pl-4 text-xs text-[#526058]">
                   {item.building_name || item.building_id} | {item.occurrences.toLocaleString()} intervals | {item.recommendation}
                 </div>
               </div>

@@ -39,7 +39,7 @@ const TOUR_STEPS: {
     tab: "twin",
     badge: "Interactive 3D + Fault Injection",
     summary:
-      "Scrub the 24-hour sun arc to watch solar irradiance, rooftop PV glow and BESS battery charge respond in real time, or inject a live HVAC/chiller fault.",
+      "Scrub the 24-hour sun arc to watch solar irradiance, rooftop PV output and BESS battery charge respond in real time, or inject a live HVAC/chiller fault.",
     highlight: "Includes solar canopy carport, Substation BESS hub and side-by-side building comparison.",
   },
   {
@@ -56,7 +56,7 @@ const TOUR_STEPS: {
     badge: "0 Open WA Findings",
     summary:
       "Review campus Scope 2 CO2 reductions alongside cloud carbon avoidance at 1M queries/month, backed by a 10-check Well-Architected CI fitness gate.",
-    highlight: "Export a clean light-mode Executive Brief via Print / Save PDF.",
+    highlight: "Export a clean Executive Brief via Print / Save PDF.",
   },
 ];
 
@@ -79,28 +79,28 @@ export const JudgeTourOverlay: React.FC<JudgeTourOverlayProps> = ({
   };
 
   return (
-    <div className="no-print fixed bottom-5 right-5 z-50 w-[92vw] max-w-md rounded-2xl border border-[#10B981]/40 bg-[#111827]/95 p-5 shadow-2xl backdrop-blur">
+    <div className="no-print fixed bottom-5 right-5 z-50 w-[92vw] max-w-md rounded-2xl border border-[#0f2419]/15 bg-white/95 p-5 shadow-2xl backdrop-blur">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#10B981]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#059669]">
           <Compass className="h-4 w-4" />
-          <span>60s Guided Judge Tour ({stepIndex + 1} / {TOUR_STEPS.length})</span>
+          <span>60s Guided Tour ({stepIndex + 1} / {TOUR_STEPS.length})</span>
         </div>
         <button
           onClick={onClose}
-          className="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+          className="cursor-pointer rounded-lg p-1 text-[#737d78] hover:bg-[#f7f6f2] hover:text-[#0f2419]"
           aria-label="Close guided tour"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="mt-2 inline-block rounded-full bg-[#06B6D4]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#06B6D4]">
+      <div className="mt-2 inline-block rounded-full bg-[#ecfdf5] px-2.5 py-0.5 text-[11px] font-medium text-[#059669]">
         {step.badge}
       </div>
 
-      <h4 className="mt-2 text-base font-bold text-white">{step.title}</h4>
-      <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{step.summary}</p>
-      <div className="mt-2.5 rounded-xl border border-slate-800 bg-[#0B1120] px-3 py-2 text-[11px] text-[#10B981]">
+      <h4 className="mt-2 text-base font-bold text-[#0f2419]">{step.title}</h4>
+      <p className="mt-1.5 text-xs leading-relaxed text-[#526058]">{step.summary}</p>
+      <div className="mt-2.5 rounded-xl border border-[#0f2419]/10 bg-[#f7f6f2] px-3 py-2 text-[11px] font-medium text-[#059669]">
         {step.highlight}
       </div>
 
@@ -111,7 +111,7 @@ export const JudgeTourOverlay: React.FC<JudgeTourOverlayProps> = ({
               key={idx}
               onClick={() => goToStep(idx)}
               className={`h-2 cursor-pointer rounded-full transition-all ${
-                idx === stepIndex ? "w-6 bg-[#10B981]" : "w-2 bg-slate-700 hover:bg-slate-600"
+                idx === stepIndex ? "w-6 bg-[#059669]" : "w-2 bg-[#cbd5e1] hover:bg-[#94a3b8]"
               }`}
               aria-label={`Tour step ${idx + 1}`}
             />
@@ -122,7 +122,7 @@ export const JudgeTourOverlay: React.FC<JudgeTourOverlayProps> = ({
           {stepIndex > 0 && (
             <button
               onClick={() => goToStep(stepIndex - 1)}
-              className="h-8 cursor-pointer rounded-lg border border-slate-700 px-3 text-xs text-slate-300 hover:bg-slate-800"
+              className="h-8 cursor-pointer rounded-lg border border-[#0f2419]/15 bg-white px-3 text-xs font-medium text-[#0f2419] hover:bg-[#f7f6f2]"
             >
               Back
             </button>
@@ -130,7 +130,7 @@ export const JudgeTourOverlay: React.FC<JudgeTourOverlayProps> = ({
           {!isLast ? (
             <button
               onClick={() => goToStep(stepIndex + 1)}
-              className="flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-[#10B981] px-3.5 text-xs font-semibold text-[#04140D] hover:bg-[#34D399]"
+              className="flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-[#0f2419] px-3.5 text-xs font-semibold text-white hover:bg-[#1a3a29]"
             >
               Next
               <ArrowRight className="h-3.5 w-3.5" />
@@ -138,7 +138,7 @@ export const JudgeTourOverlay: React.FC<JudgeTourOverlayProps> = ({
           ) : (
             <button
               onClick={onClose}
-              className="flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-[#10B981] px-3.5 text-xs font-semibold text-[#04140D] hover:bg-[#34D399]"
+              className="flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-[#059669] px-3.5 text-xs font-semibold text-white hover:bg-[#047857]"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               Finish Tour
