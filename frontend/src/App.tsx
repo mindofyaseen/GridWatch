@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Briefcase, Compass, Cpu, Printer, RefreshCw, Search, Sun, Wrench } from "lucide-react";
-import { fetchBuildingTelemetry, fetchOverview } from "./api";
+import { Briefcase, Compass, Cpu, MessageSquareText, Printer, RefreshCw, Search, Sun, Wrench } from "lucide-react";
+import { fetchBuildingTelemetry, fetchGuardrailsStatus, fetchOverview, fetchWorkOrders } from "./api";
 import { ActionCenter, ActionStatus } from "./components/ActionCenter";
 import { CursorSpotlight } from "./components/CursorSpotlight";
+import { EnergyAdvisorDrawer } from "./components/EnergyAdvisorDrawer";
 import { EsgBoardroomPanel } from "./components/EsgBoardroomPanel";
 import { ExecutiveOverview } from "./components/ExecutiveOverview";
 import { ForecastPanel } from "./components/ForecastPanel";
@@ -15,12 +16,16 @@ import { QueryCostMeter } from "./components/QueryCostMeter";
 import { RulesAndIngestPanel } from "./components/RulesAndIngestPanel";
 import { SavingsSimulator } from "./components/SavingsSimulator";
 import { SolarEnergyFlow } from "./components/SolarEnergyFlow";
+import { SystemHealthDrawer } from "./components/SystemHealthDrawer";
 import { TelemetryCharts } from "./components/TelemetryCharts";
+import { UtilityBillAnalyzer } from "./components/UtilityBillAnalyzer";
 import { WasteHeatmap } from "./components/WasteHeatmap";
 import {
   BuildingTelemetryResponse,
+  GuardrailsStatusResponse,
   OverviewResponse,
   QueryMetrics,
+  WorkOrder,
 } from "./types";
 
 const STORAGE_KEY = "gridwatch_action_statuses_v1";
@@ -38,6 +43,10 @@ export function App() {
   const [tourStep, setTourStep] = useState<number>(0);
   const [roleFocus, setRoleFocus] = useState<RoleFocus>("cfo");
   const [duelTriggerNonce, setDuelTriggerNonce] = useState<number>(0);
+  const [advisorOpen, setAdvisorOpen] = useState<boolean>(false);
+  const [healthOpen, setHealthOpen] = useState<boolean>(false);
+  const [guardrails, setGuardrails] = useState<GuardrailsStatusResponse | null>(null);
+  const [workOrders, setWorkOrders] = useState<WorkOrder[]>([]);
 
   const [actionStatuses, setActionStatuses] = useState<Record<string, ActionStatus>>(() => {
     try {
@@ -76,6 +85,8 @@ export function App() {
 
   useEffect(() => {
     loadOverview(false);
+    fetchGuardrailsStatus().then(setGuardrails).catch(() => {});
+    fetchWorkOrders().then((r) => setWorkOrders(r.workorders)).catch(() => {});
   }, [loadOverview]);
 
   const handleSelectBuilding = useCallback(
@@ -262,6 +273,12 @@ export function App() {
                 Rules & Ingest
               </button>
               <button
+                onClick={() => scrollToSection("bill")}
+                className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
+              >
+                Bill Analyzer
+              </button>
+              <button
                 onClick={() => scrollToSection("simulator")}
                 className="cursor-pointer transition-colors duration-150 hover:text-[#0f2419]"
               >
@@ -325,15 +342,32 @@ export function App() {
             )}
 
             <button
+              onClick={() => setHealthOpen((v) => !v)}
+              className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-full border border-[#059669]/30 bg-[#ecfdf5] px-2.5 text-[11px] font-semibold text-[#059669] transition hover:bg-[#d1fae5] xl:inline-flex"
+              title="Inspect live AWS system health and Well-Architected status"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#059669]" />
+              AWS Connected (us-east-1)
+            </button>
+
+            <button
+              onClick={() => setAdvisorOpen((v) => !v)}
+              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#059669] px-3 text-xs font-semibold text-white transition hover:bg-[#047857]"
+            >
+              <MessageSquareText className="h-3.5 w-3.5" />
+              Ask GridWatch
+            </button>
+
+            <button
               onClick={() => {
                 setTourStep(0);
                 setTourOpen(true);
                 scrollToSection("overview");
               }}
-              className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#059669] px-3 text-xs font-semibold text-white transition hover:bg-[#047857]"
+              className="hidden h-8 cursor-pointer items-center gap-1.5 rounded-lg bg-[#0f2419] px-3 text-xs font-semibold text-white transition hover:bg-[#1a3a29] sm:inline-flex"
             >
               <Compass className="h-3.5 w-3.5" />
-              Start 60s Guided Tour
+              60s Tour
             </button>
 
             <button
@@ -553,6 +587,19 @@ export function App() {
           </section>
         )}
 
+        {/* Section 3D: CFO Monthly Utility Bill Waterfall & 2-Building Comparator */}
+        {overview && (
+          <section id="bill" className="scroll-mt-20 border-t border-[#0f2419]/10 py-14">
+            <UtilityBillAnalyzer
+              buildings={overview.buildings}
+              onSelectBuilding={(id) => {
+                void handleSelectBuilding(id, false);
+                scrollToSection("twin");
+              }}
+            />
+          </section>
+        )}
+
         {/* Section 4: Savings & Tariff Simulator */}
         <section id="simulator" className="scroll-mt-20 border-t border-[#0f2419]/10 py-14">
           <SavingsSimulator
@@ -675,6 +722,25 @@ export function App() {
         onStepChange={setTourStep}
         onNavigateTab={handleTourNavigate}
         onClose={() => setTourOpen(false)}
+      />
+
+      <EnergyAdvisorDrawer
+        open={advisorOpen}
+        onClose={() => setAdvisorOpen(false)}
+        overview={overview}
+        queryMetrics={queryMetrics}
+        workOrders={workOrders}
+        onSelectBuilding={(id) => void handleSelectBuilding(id, false)}
+        onNavigateSection={scrollToSection}
+        onTriggerLiveDuel={handleTriggerLiveDuel}
+      />
+
+      <SystemHealthDrawer
+        open={healthOpen}
+        onClose={() => setHealthOpen(false)}
+        guardrails={guardrails}
+        queryMetrics={queryMetrics}
+        onTriggerLiveDuel={handleTriggerLiveDuel}
       />
     </div>
   );

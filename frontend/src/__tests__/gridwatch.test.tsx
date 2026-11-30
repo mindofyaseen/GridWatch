@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { SavingsSimulator } from "../components/SavingsSimulator";
 import { ActionCenter } from "../components/ActionCenter";
 import { ForecastPanel } from "../components/ForecastPanel";
+import { EnergyAdvisorDrawer } from "../components/EnergyAdvisorDrawer";
+import { computeMonthlyBillBreakdown, UtilityBillAnalyzer } from "../components/UtilityBillAnalyzer";
 import * as api from "../api";
 
 vi.mock("recharts", () => {
@@ -147,5 +149,104 @@ describe("GridWatch v5 Sunlit Frontend", () => {
       expect(screen.getByText(/31\.4%/)).toBeTruthy();
       expect(screen.getByText(/68 kW/)).toBeTruthy();
     });
+  });
+
+  it("answers plain-English questions in EnergyAdvisorDrawer using live portfolio state", () => {
+    render(
+      <EnergyAdvisorDrawer
+        open={true}
+        onClose={() => {}}
+        overview={{
+          summary: {
+            total_consumed_kwh: 900000,
+            total_solar_kwh: 250000,
+            total_waste_kwh: 120000,
+            hvac_waste_kwh: 60000,
+            total_cost_usd: 150000,
+            total_waste_cost_usd: 27000,
+            peak_tariff_cost_usd: 9000,
+            solar_offset_pct: 27.8,
+            anomaly_count: 55,
+            building_count: 12,
+          },
+          buildings: [
+            {
+              building_id: "BLDG-01",
+              building_name: "North Science Lab",
+              building_type: "Lab",
+              region_zone: "North",
+              consumed_kwh: 500000,
+              solar_generated_kwh: 150000,
+              waste_kwh: 45000,
+              hvac_waste_kwh: 20000,
+              cost_usd: 90000,
+              waste_cost_usd: 15000,
+              solar_offset_pct: 30,
+              waste_pct: 9,
+              anomaly_count: 14,
+              critical_count: 3,
+              status: "critical",
+            },
+          ],
+          daily_series: [],
+          anomalies: [],
+          query_metrics: {
+            DataScannedInBytes: 0,
+            DataScannedMB: 0,
+            EngineExecutionTimeInMillis: 4,
+            EstimatedQueryCostUSD: 0,
+            EstimatedCO2Grams: 0.0002,
+            CacheStatus: "WARM CACHE",
+          },
+        }}
+        queryMetrics={null}
+        workOrders={[]}
+        onSelectBuilding={() => {}}
+        onNavigateSection={() => {}}
+        onTriggerLiveDuel={() => {}}
+      />
+    );
+
+    fireEvent.click(screen.getByText("Which building is wasting the most money right now?"));
+    expect(screen.getByText(/North Science Lab \(BLDG-01\) is wasting the most money/i)).toBeTruthy();
+  });
+
+  it("computes monthly utility bill savings accurately in UtilityBillAnalyzer", () => {
+    const res = computeMonthlyBillBreakdown({
+      consumed_kwh: 300000,
+      solar_generated_kwh: 90000,
+      waste_cost_usd: 9000,
+      hvac_waste_kwh: 30000,
+      cost_usd: 60000,
+    });
+    expect(res.currentMonthlyBill).toBeGreaterThan(res.optimizedMonthlyBill);
+    expect(res.netMonthlySavings).toBeGreaterThan(0);
+    expect(res.annualizedRoiUsd).toBeCloseTo(res.netMonthlySavings * 12, 2);
+
+    render(
+      <UtilityBillAnalyzer
+        buildings={[
+          {
+            building_id: "BLDG-01",
+            building_name: "North Science Lab",
+            building_type: "Lab",
+            region_zone: "North",
+            consumed_kwh: 300000,
+            solar_generated_kwh: 90000,
+            waste_kwh: 45000,
+            hvac_waste_kwh: 30000,
+            cost_usd: 60000,
+            waste_cost_usd: 9000,
+            solar_offset_pct: 30,
+            waste_pct: 15,
+            anomaly_count: 10,
+            critical_count: 2,
+            status: "critical",
+          },
+        ]}
+        onSelectBuilding={() => {}}
+      />
+    );
+    expect(screen.getByText(/Monthly Utility Bill: Before vs After GridWatch/i)).toBeTruthy();
   });
 });
