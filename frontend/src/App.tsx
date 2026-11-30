@@ -199,7 +199,7 @@ export function App() {
         };
 
   return (
-    <div className="relative min-h-screen bg-[#f7f6f2] text-[#0f2419]">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#f7f6f2] text-[#0f2419]">
       <CursorSpotlight />
 
       {/* Sunlit Product Navigation */}
@@ -356,7 +356,7 @@ export function App() {
         )}
 
         {/* Section 1: Sunlit Product Showcase Hero + 24h Sun-Arc 3D Solar Campus */}
-        <section id="twin" className="grid grid-cols-1 items-center gap-10 py-10 lg:grid-cols-12 lg:py-14">
+        <section id="twin" className="scroll-mt-20 grid grid-cols-1 items-center gap-10 py-10 lg:grid-cols-12 lg:py-14">
           <div className="space-y-6 lg:col-span-5">
             <div className="inline-flex items-center gap-2 rounded-full border border-[#d97706]/25 bg-[#fffbeb] px-3 py-1 text-xs font-medium text-[#b45309]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#059669]" />
@@ -451,7 +451,7 @@ export function App() {
 
         {/* Section 2: Live Microgrid Energy Flow + Portfolio Performance */}
         {overview && (
-          <section id="overview" className="space-y-8 border-t border-[#0f2419]/10 py-14">
+          <section id="overview" className="scroll-mt-20 space-y-8 border-t border-[#0f2419]/10 py-14">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
@@ -500,7 +500,7 @@ export function App() {
         )}
 
         {/* Section 3: 12x24 Energy Waste & Solar Offset Heatmap */}
-        <section id="heatmap" className="border-t border-[#0f2419]/10 py-14">
+        <section id="heatmap" className="scroll-mt-20 border-t border-[#0f2419]/10 py-14">
           <WasteHeatmap
             onSelectBuilding={(id) => {
               void handleSelectBuilding(id, false);
@@ -511,7 +511,7 @@ export function App() {
 
         {/* Section 3B: 7-Day Solar & BESS Dispatch Forecast Studio */}
         {overview && (
-          <section id="forecast" className="border-t border-[#0f2419]/10 py-14">
+          <section id="forecast" className="scroll-mt-20 border-t border-[#0f2419]/10 py-14">
             <ForecastPanel
               buildings={overview.buildings}
               selectedBuildingId={selectedBuildingId}
@@ -521,13 +521,13 @@ export function App() {
 
         {/* Section 3C: Persistent Alert Rules & Live Smart-Meter Ingest */}
         {overview && (
-          <section id="rules" className="border-t border-[#0f2419]/10 py-14">
+          <section id="rules" className="scroll-mt-20 border-t border-[#0f2419]/10 py-14">
             <RulesAndIngestPanel buildings={overview.buildings} />
           </section>
         )}
 
         {/* Section 4: Savings & Tariff Simulator */}
-        <section id="simulator" className="border-t border-[#0f2419]/10 py-14">
+        <section id="simulator" className="scroll-mt-20 border-t border-[#0f2419]/10 py-14">
           <SavingsSimulator
             totalConsumedKwh={activeConsumedKwh}
             totalSolarKwh={activeSolarKwh}
@@ -538,7 +538,7 @@ export function App() {
 
         {/* Section 5: Facility Action Center */}
         {overview && (
-          <section id="actions" className="space-y-8 border-t border-[#0f2419]/10 py-14">
+          <section id="actions" className="scroll-mt-20 space-y-8 border-t border-[#0f2419]/10 py-14">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
@@ -571,13 +571,13 @@ export function App() {
         )}
 
         {/* Section 6: Dual-Carbon ESG Boardroom Report */}
-        <section id="esg" className="border-t border-[#0f2419]/10 py-14">
+        <section id="esg" className="scroll-mt-20 border-t border-[#0f2419]/10 py-14">
           <EsgBoardroomPanel />
         </section>
 
         {/* Section 7: Live AWS Duel Arena, 10/10 Guardrails & Cloud Proof */}
         {overview && (
-          <section id="architecture" className="space-y-8 border-t border-[#0f2419]/10 py-14">
+          <section id="architecture" className="scroll-mt-20 space-y-8 border-t border-[#0f2419]/10 py-14">
             <div>
               <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
                 AWS Well-Architected duel and 10/10 guardrails
