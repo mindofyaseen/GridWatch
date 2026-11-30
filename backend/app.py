@@ -2,17 +2,20 @@ import json
 import os
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import boto3
 from botocore.exceptions import ClientError
 
 athena = boto3.client("athena")
 s3 = boto3.client("s3")
+dynamodb = boto3.resource("dynamodb")
 
 GLUE_DATABASE = os.environ.get("GLUE_DATABASE", "gridwatch_db")
 GLUE_TABLE = os.environ.get("GLUE_TABLE", "smart_meter_telemetry")
 ATHENA_WORKGROUP = os.environ.get("ATHENA_WORKGROUP", "gridwatch-workgroup")
 ATHENA_OUTPUT_BUCKET = os.environ.get("ATHENA_OUTPUT_BUCKET", "")
+CACHE_TABLE_NAME = os.environ.get("CACHE_TABLE_NAME", "")
+CACHE_TTL_SECONDS = int(os.environ.get("CACHE_TTL_SECONDS", "300"))
 METRICS_S3_KEY = "latest-query-metrics.json"
 
 CORS_HEADERS = {
@@ -59,7 +62,7 @@ def _response(status_code, body):
     }
 
 
-def _calculate_query_cost_and_co2(data_scanned_bytes, exec_time_ms):
+def _calculate_query_cost_and_co2(data_scanned_bytes, exec_time_ms, cache_status="COLD PARQUET"):
     tb_scanned = data_scanned_bytes / (1024 ** 4)
     gb_scanned = data_scanned_bytes / (1024 ** 3)
     estimated_cost_usd = round(tb_scanned * 5.0, 6)
@@ -67,10 +70,11 @@ def _calculate_query_cost_and_co2(data_scanned_bytes, exec_time_ms):
     estimated_co2_grams = round((gb_scanned * 0.18) + (exec_seconds * 0.04), 4)
     return {
         "DataScannedInBytes": data_scanned_bytes,
-        "DataScannedMB": round(data_scanned_bytes / (1024 ** 2), 2),
+        "DataScannedMB": round(data_scanned_bytes / (1024 ** 2), 4),
         "EngineExecutionTimeInMillis": exec_time_ms,
         "EstimatedQueryCostUSD": estimated_cost_usd,
         "EstimatedCO2Grams": estimated_co2_grams,
+        "CacheStatus": cache_status,
     }
 
 
@@ -83,6 +87,38 @@ def _save_latest_metrics(metrics):
             Key=METRICS_S3_KEY,
             Body=json.dumps(metrics),
             ContentType="application/json",
+        )
+    except ClientError:
+        pass
+
+
+def _get_cached_payload(cache_key):
+    if not CACHE_TABLE_NAME:
+        return None
+    try:
+        table = dynamodb.Table(CACHE_TABLE_NAME)
+        resp = table.get_item(Key={"cache_key": cache_key})
+        item = resp.get("Item")
+        if not item:
+            return None
+        if int(item.get("expires_at", 0)) <= int(time.time()):
+            return None
+        return json.loads(item["payload"])
+    except (ClientError, KeyError, ValueError):
+        return None
+
+
+def _put_cached_payload(cache_key, payload):
+    if not CACHE_TABLE_NAME:
+        return
+    try:
+        table = dynamodb.Table(CACHE_TABLE_NAME)
+        table.put_item(
+            Item={
+                "cache_key": cache_key,
+                "payload": json.dumps(payload, default=str),
+                "expires_at": int(time.time()) + CACHE_TTL_SECONDS,
+            }
         )
     except ClientError:
         pass
@@ -102,7 +138,7 @@ def _run_athena_query(sql):
         state = execution["Status"]["State"]
         if state in ("SUCCEEDED", "FAILED", "CANCELLED"):
             break
-        time.sleep(0.35)
+        time.sleep(0.2)
 
     if state != "SUCCEEDED":
         reason = execution["Status"].get("StateChangeReason", "Unknown Athena error")
@@ -154,10 +190,40 @@ def _to_int(val, default=0):
         return default
 
 
-def handle_overview():
-    buildings_sql = f"""
+def _date_window_bounds(days=90):
+    end_dt = datetime.now(timezone.utc).date()
+    start_dt = end_dt - timedelta(days=days)
+    return start_dt.strftime("%Y-%m-%d"), end_dt.strftime("%Y-%m-%d")
+
+
+def handle_overview(nocache=False):
+    cache_key = "overview_v2"
+    if not nocache:
+        t0 = time.perf_counter()
+        cached = _get_cached_payload(cache_key)
+        if cached is not None:
+            cache_ms = max(1, int((time.perf_counter() - t0) * 1000))
+            metrics = _calculate_query_cost_and_co2(0, cache_ms, cache_status="WARM CACHE")
+            metrics["QueryExecutionId"] = "dynamodb-ttl-cache"
+            metrics["Endpoint"] = "/api/overview"
+            metrics["Timestamp"] = datetime.now(timezone.utc).isoformat()
+            cached["query_metrics"] = metrics
+            _save_latest_metrics(metrics)
+            return _response(200, cached)
+
+    start_date, end_date = _date_window_bounds(90)
+
+    # Consolidated single Athena query using GROUPING SETS with partition pruning on date_str
+    consolidated_sql = f"""
     SELECT
+        CASE
+            WHEN GROUPING(building_id, date_str, anomaly_type) = 3 THEN 'building'
+            WHEN GROUPING(building_id, date_str, anomaly_type) = 5 THEN 'daily'
+            ELSE 'anomaly'
+        END AS row_kind,
         building_id,
+        date_str,
+        anomaly_type,
         MAX(building_name) AS building_name,
         MAX(building_type) AS building_type,
         MAX(region_zone) AS region_zone,
@@ -170,54 +236,29 @@ def handle_overview():
         ROUND(SUM(CASE WHEN anomaly_type = 'peak_tariff_spike' THEN waste_cost_usd ELSE 0 END), 2) AS peak_tariff_cost_usd,
         COUNT(CASE WHEN anomaly_type != 'none' THEN 1 END) AS anomaly_count,
         COUNT(CASE WHEN anomaly_severity = 'critical' THEN 1 END) AS critical_count,
-        COUNT(CASE WHEN anomaly_severity = 'warning' THEN 1 END) AS warning_count
-    FROM {GLUE_DATABASE}.{GLUE_TABLE}
-    GROUP BY building_id
-    ORDER BY waste_kwh DESC
-    """
-
-    daily_sql = f"""
-    SELECT
-        date_str,
-        ROUND(SUM(consumed_kwh), 2) AS consumed_kwh,
-        ROUND(SUM(solar_generated_kwh), 2) AS solar_generated_kwh,
-        ROUND(SUM(waste_kwh), 2) AS waste_kwh,
-        ROUND(SUM(waste_cost_usd), 2) AS waste_cost_usd
-    FROM {GLUE_DATABASE}.{GLUE_TABLE}
-    GROUP BY date_str
-    ORDER BY date_str ASC
-    """
-
-    anomalies_sql = f"""
-    SELECT
-        building_id,
-        MAX(building_name) AS building_name,
-        anomaly_type,
+        COUNT(CASE WHEN anomaly_severity = 'warning' THEN 1 END) AS warning_count,
         MAX(anomaly_severity) AS severity,
-        COUNT(*) AS occurrences,
-        ROUND(SUM(waste_kwh), 2) AS waste_kwh,
-        ROUND(SUM(waste_cost_usd), 2) AS waste_cost_usd,
         MAX(timestamp) AS last_seen
     FROM {GLUE_DATABASE}.{GLUE_TABLE}
-    WHERE anomaly_type != 'none'
-    GROUP BY building_id, anomaly_type
-    ORDER BY waste_cost_usd DESC
-    LIMIT 25
+    WHERE date_str BETWEEN '{start_date}' AND '{end_date}'
+    GROUP BY GROUPING SETS (
+        (building_id),
+        (date_str),
+        (building_id, anomaly_type)
+    )
     """
 
-    b_rows, b_bytes, b_ms, b_qid = _run_athena_query(buildings_sql)
-    d_rows, d_bytes, d_ms, _ = _run_athena_query(daily_sql)
-    a_rows, a_bytes, a_ms, _ = _run_athena_query(anomalies_sql)
-
-    total_bytes = b_bytes + d_bytes + a_bytes
-    total_ms = b_ms + d_ms + a_ms
-    metrics = _calculate_query_cost_and_co2(total_bytes, total_ms)
-    metrics["QueryExecutionId"] = b_qid
+    rows, total_bytes, total_ms, qid = _run_athena_query(consolidated_sql)
+    metrics = _calculate_query_cost_and_co2(total_bytes, total_ms, cache_status="COLD PARQUET")
+    metrics["QueryExecutionId"] = qid
     metrics["Endpoint"] = "/api/overview"
     metrics["Timestamp"] = datetime.now(timezone.utc).isoformat()
     _save_latest_metrics(metrics)
 
     buildings = []
+    daily_series = []
+    anomalies = []
+
     total_consumed = 0.0
     total_solar = 0.0
     total_waste = 0.0
@@ -227,123 +268,148 @@ def handle_overview():
     total_peak_tariff = 0.0
     total_anomalies = 0
 
-    for row in b_rows:
-        consumed = _to_float(row["consumed_kwh"])
-        solar = _to_float(row["solar_generated_kwh"])
-        waste = _to_float(row["waste_kwh"])
-        hvac_waste = _to_float(row["hvac_waste_kwh"])
-        cost = _to_float(row["cost_usd"])
-        waste_cost = _to_float(row["waste_cost_usd"])
-        peak_cost = _to_float(row["peak_tariff_cost_usd"])
-        anom_count = _to_int(row["anomaly_count"])
-        crit_count = _to_int(row["critical_count"])
-        warn_count = _to_int(row["warning_count"])
+    for row in rows:
+        kind = row["row_kind"]
+        if kind == "building":
+            consumed = _to_float(row["consumed_kwh"])
+            solar = _to_float(row["solar_generated_kwh"])
+            waste = _to_float(row["waste_kwh"])
+            hvac_waste = _to_float(row["hvac_waste_kwh"])
+            cost = _to_float(row["cost_usd"])
+            waste_cost = _to_float(row["waste_cost_usd"])
+            peak_cost = _to_float(row["peak_tariff_cost_usd"])
+            anom_count = _to_int(row["anomaly_count"])
+            crit_count = _to_int(row["critical_count"])
+            warn_count = _to_int(row["warning_count"])
 
-        solar_offset = round((solar / consumed) * 100.0, 1) if consumed > 0 else 0.0
-        waste_ratio = (waste / consumed) * 100.0 if consumed > 0 else 0.0
+            solar_offset = round((solar / consumed) * 100.0, 1) if consumed > 0 else 0.0
+            waste_ratio = (waste / consumed) * 100.0 if consumed > 0 else 0.0
 
-        if crit_count > 120 or waste_ratio >= 12.0:
-            status = "critical"
-        elif warn_count > 60 or waste_ratio >= 6.5:
-            status = "drift"
-        else:
-            status = "optimal"
+            if crit_count > 120 or waste_ratio >= 12.0:
+                status = "critical"
+            elif warn_count > 60 or waste_ratio >= 6.5:
+                status = "drift"
+            else:
+                status = "optimal"
 
-        buildings.append({
-            "building_id": row["building_id"],
-            "building_name": row["building_name"],
-            "building_type": row["building_type"],
-            "region_zone": row["region_zone"],
-            "consumed_kwh": consumed,
-            "solar_generated_kwh": solar,
-            "waste_kwh": waste,
-            "hvac_waste_kwh": hvac_waste,
-            "cost_usd": cost,
-            "waste_cost_usd": waste_cost,
-            "solar_offset_pct": solar_offset,
-            "waste_pct": round(waste_ratio, 1),
-            "anomaly_count": anom_count,
-            "critical_count": crit_count,
-            "status": status,
-        })
+            buildings.append({
+                "building_id": row["building_id"],
+                "building_name": row["building_name"],
+                "building_type": row["building_type"],
+                "region_zone": row["region_zone"],
+                "consumed_kwh": consumed,
+                "solar_generated_kwh": solar,
+                "waste_kwh": waste,
+                "hvac_waste_kwh": hvac_waste,
+                "cost_usd": cost,
+                "waste_cost_usd": waste_cost,
+                "solar_offset_pct": solar_offset,
+                "waste_pct": round(waste_ratio, 1),
+                "anomaly_count": anom_count,
+                "critical_count": crit_count,
+                "status": status,
+            })
 
-        total_consumed += consumed
-        total_solar += solar
-        total_waste += waste
-        total_hvac_waste += hvac_waste
-        total_cost += cost
-        total_waste_cost += waste_cost
-        total_peak_tariff += peak_cost
-        total_anomalies += anom_count
+            total_consumed += consumed
+            total_solar += solar
+            total_waste += waste
+            total_hvac_waste += hvac_waste
+            total_cost += cost
+            total_waste_cost += waste_cost
+            total_peak_tariff += peak_cost
+            total_anomalies += anom_count
+        elif kind == "daily":
+            daily_series.append({
+                "date": row["date_str"],
+                "consumed_kwh": _to_float(row["consumed_kwh"]),
+                "solar_generated_kwh": _to_float(row["solar_generated_kwh"]),
+                "waste_kwh": _to_float(row["waste_kwh"]),
+                "waste_cost_usd": _to_float(row["waste_cost_usd"]),
+            })
+        elif kind == "anomaly" and row["anomaly_type"] and row["anomaly_type"] != "none":
+            atype = row["anomaly_type"]
+            meta = RECOMMENDATIONS.get(
+                atype,
+                {
+                    "title": atype.replace("_", " ").title(),
+                    "recommendation": "Inspect building sub-meter telemetry and BMS logs.",
+                    "system": "Facility",
+                },
+            )
+            anomalies.append({
+                "building_id": row["building_id"],
+                "building_name": row["building_name"],
+                "anomaly_type": atype,
+                "title": meta["title"],
+                "system": meta["system"],
+                "severity": row["severity"],
+                "occurrences": _to_int(row["anomaly_count"]),
+                "waste_kwh": _to_float(row["waste_kwh"]),
+                "waste_cost_usd": _to_float(row["waste_cost_usd"]),
+                "last_seen": row["last_seen"],
+                "recommendation": meta["recommendation"],
+            })
 
-    daily_series = [
-        {
-            "date": r["date_str"],
-            "consumed_kwh": _to_float(r["consumed_kwh"]),
-            "solar_generated_kwh": _to_float(r["solar_generated_kwh"]),
-            "waste_kwh": _to_float(r["waste_kwh"]),
-            "waste_cost_usd": _to_float(r["waste_cost_usd"]),
-        }
-        for r in d_rows
-    ]
-
-    anomalies = []
-    for r in a_rows:
-        atype = r["anomaly_type"]
-        meta = RECOMMENDATIONS.get(
-            atype,
-            {
-                "title": atype.replace("_", " ").title(),
-                "recommendation": "Inspect building sub-meter telemetry and BMS logs.",
-                "system": "Facility",
-            },
-        )
-        anomalies.append({
-            "building_id": r["building_id"],
-            "building_name": r["building_name"],
-            "anomaly_type": atype,
-            "title": meta["title"],
-            "system": meta["system"],
-            "severity": r["severity"],
-            "occurrences": _to_int(r["occurrences"]),
-            "waste_kwh": _to_float(r["waste_kwh"]),
-            "waste_cost_usd": _to_float(r["waste_cost_usd"]),
-            "last_seen": r["last_seen"],
-            "recommendation": meta["recommendation"],
-        })
+    buildings.sort(key=lambda b: b["waste_kwh"], reverse=True)
+    daily_series.sort(key=lambda d: d["date"])
+    anomalies.sort(key=lambda a: a["waste_cost_usd"], reverse=True)
 
     solar_offset_pct = round((total_solar / total_consumed) * 100.0, 1) if total_consumed > 0 else 0.0
 
-    return _response(
-        200,
-        {
-            "summary": {
-                "total_consumed_kwh": round(total_consumed, 2),
-                "total_solar_kwh": round(total_solar, 2),
-                "total_waste_kwh": round(total_waste, 2),
-                "hvac_waste_kwh": round(total_hvac_waste, 2),
-                "total_cost_usd": round(total_cost, 2),
-                "total_waste_cost_usd": round(total_waste_cost, 2),
-                "peak_tariff_cost_usd": round(total_peak_tariff, 2),
-                "solar_offset_pct": solar_offset_pct,
-                "anomaly_count": total_anomalies,
-                "building_count": len(buildings),
-            },
-            "buildings": buildings,
-            "daily_series": daily_series[-30:],
-            "anomalies": anomalies,
-            "query_metrics": metrics,
+    payload = {
+        "summary": {
+            "total_consumed_kwh": round(total_consumed, 2),
+            "total_solar_kwh": round(total_solar, 2),
+            "total_waste_kwh": round(total_waste, 2),
+            "hvac_waste_kwh": round(total_hvac_waste, 2),
+            "total_cost_usd": round(total_cost, 2),
+            "total_waste_cost_usd": round(total_waste_cost, 2),
+            "peak_tariff_cost_usd": round(total_peak_tariff, 2),
+            "solar_offset_pct": solar_offset_pct,
+            "anomaly_count": total_anomalies,
+            "building_count": len(buildings),
         },
-    )
+        "buildings": buildings,
+        "daily_series": daily_series[-30:],
+        "anomalies": anomalies[:25],
+        "query_metrics": metrics,
+    }
+
+    _put_cached_payload(cache_key, payload)
+    return _response(200, payload)
 
 
-def handle_building_telemetry(building_id):
+def handle_building_telemetry(building_id, nocache=False):
     if not re.match(r"^[A-Za-z0-9_-]{2,32}$", building_id):
         return _response(400, {"error": "Invalid building ID format."})
 
-    daily_sql = f"""
+    cache_key = f"building_{building_id}_v2"
+    if not nocache:
+        t0 = time.perf_counter()
+        cached = _get_cached_payload(cache_key)
+        if cached is not None:
+            cache_ms = max(1, int((time.perf_counter() - t0) * 1000))
+            metrics = _calculate_query_cost_and_co2(0, cache_ms, cache_status="WARM CACHE")
+            metrics["QueryExecutionId"] = "dynamodb-ttl-cache"
+            metrics["Endpoint"] = f"/api/buildings/{building_id}/telemetry"
+            metrics["Timestamp"] = datetime.now(timezone.utc).isoformat()
+            cached["query_metrics"] = metrics
+            _save_latest_metrics(metrics)
+            return _response(200, cached)
+
+    start_date, end_date = _date_window_bounds(90)
+
+    # Consolidated single Athena query with partition pruning on building_id and date_str
+    consolidated_sql = f"""
     SELECT
+        CASE
+            WHEN GROUPING(date_str, hour_of_day, anomaly_type) = 3 THEN 'daily'
+            WHEN GROUPING(date_str, hour_of_day, anomaly_type) = 5 THEN 'hourly'
+            ELSE 'anomaly'
+        END AS row_kind,
         date_str,
+        hour_of_day,
+        anomaly_type,
         ROUND(SUM(consumed_kwh), 2) AS consumed_kwh,
         ROUND(SUM(solar_generated_kwh), 2) AS solar_generated_kwh,
         ROUND(SUM(waste_kwh), 2) AS waste_kwh,
@@ -351,130 +417,118 @@ def handle_building_telemetry(building_id):
         ROUND(SUM(lighting_kwh), 2) AS lighting_kwh,
         ROUND(SUM(chiller_kwh), 2) AS chiller_kwh,
         ROUND(SUM(ev_charger_kwh), 2) AS ev_charger_kwh,
-        ROUND(SUM(waste_cost_usd), 2) AS waste_cost_usd
-    FROM {GLUE_DATABASE}.{GLUE_TABLE}
-    WHERE building_id = '{building_id}'
-    GROUP BY date_str
-    ORDER BY date_str ASC
-    """
-
-    hourly_sql = f"""
-    SELECT
-        hour_of_day,
+        ROUND(SUM(waste_cost_usd), 2) AS waste_cost_usd,
         ROUND(AVG(consumed_kwh), 2) AS avg_consumed_kwh,
         ROUND(AVG(solar_generated_kwh), 2) AS avg_solar_kwh,
-        ROUND(AVG(waste_kwh), 2) AS avg_waste_kwh
-    FROM {GLUE_DATABASE}.{GLUE_TABLE}
-    WHERE building_id = '{building_id}'
-    GROUP BY hour_of_day
-    ORDER BY hour_of_day ASC
-    """
-
-    anom_sql = f"""
-    SELECT
-        anomaly_type,
+        ROUND(AVG(waste_kwh), 2) AS avg_waste_kwh,
         MAX(anomaly_severity) AS severity,
         COUNT(*) AS occurrences,
-        ROUND(SUM(waste_kwh), 2) AS waste_kwh,
-        ROUND(SUM(waste_cost_usd), 2) AS waste_cost_usd,
         MAX(timestamp) AS last_seen
     FROM {GLUE_DATABASE}.{GLUE_TABLE}
-    WHERE building_id = '{building_id}' AND anomaly_type != 'none'
-    GROUP BY anomaly_type
-    ORDER BY waste_cost_usd DESC
+    WHERE building_id = '{building_id}'
+      AND date_str BETWEEN '{start_date}' AND '{end_date}'
+    GROUP BY GROUPING SETS (
+        (date_str),
+        (hour_of_day),
+        (anomaly_type)
+    )
     """
 
-    d_rows, d_bytes, d_ms, d_qid = _run_athena_query(daily_sql)
-    h_rows, h_bytes, h_ms, _ = _run_athena_query(hourly_sql)
-    a_rows, a_bytes, a_ms, _ = _run_athena_query(anom_sql)
-
-    total_bytes = d_bytes + h_bytes + a_bytes
-    total_ms = d_ms + h_ms + a_ms
-    metrics = _calculate_query_cost_and_co2(total_bytes, total_ms)
-    metrics["QueryExecutionId"] = d_qid
+    rows, total_bytes, total_ms, qid = _run_athena_query(consolidated_sql)
+    metrics = _calculate_query_cost_and_co2(total_bytes, total_ms, cache_status="COLD PARQUET")
+    metrics["QueryExecutionId"] = qid
     metrics["Endpoint"] = f"/api/buildings/{building_id}/telemetry"
     metrics["Timestamp"] = datetime.now(timezone.utc).isoformat()
     _save_latest_metrics(metrics)
 
-    if not d_rows:
+    daily_series = []
+    hourly_profile = []
+    anomalies = []
+    hvac_total = 0.0
+    lighting_total = 0.0
+    chiller_total = 0.0
+    ev_total = 0.0
+
+    for r in rows:
+        kind = r["row_kind"]
+        if kind == "daily":
+            daily_series.append({
+                "date": r["date_str"],
+                "consumed_kwh": _to_float(r["consumed_kwh"]),
+                "solar_generated_kwh": _to_float(r["solar_generated_kwh"]),
+                "waste_kwh": _to_float(r["waste_kwh"]),
+                "waste_cost_usd": _to_float(r["waste_cost_usd"]),
+            })
+            hvac_total += _to_float(r["hvac_kwh"])
+            lighting_total += _to_float(r["lighting_kwh"])
+            chiller_total += _to_float(r["chiller_kwh"])
+            ev_total += _to_float(r["ev_charger_kwh"])
+        elif kind == "hourly":
+            hourly_profile.append({
+                "hour": _to_int(r["hour_of_day"]),
+                "avg_consumed_kwh": _to_float(r["avg_consumed_kwh"]),
+                "avg_solar_kwh": _to_float(r["avg_solar_kwh"]),
+                "avg_waste_kwh": _to_float(r["avg_waste_kwh"]),
+            })
+        elif kind == "anomaly" and r["anomaly_type"] and r["anomaly_type"] != "none":
+            atype = r["anomaly_type"]
+            meta = RECOMMENDATIONS.get(
+                atype,
+                {
+                    "title": atype.replace("_", " ").title(),
+                    "recommendation": "Inspect building sub-meter telemetry and BMS logs.",
+                    "system": "Facility",
+                },
+            )
+            anomalies.append({
+                "building_id": building_id,
+                "anomaly_type": atype,
+                "title": meta["title"],
+                "system": meta["system"],
+                "severity": r["severity"],
+                "occurrences": _to_int(r["occurrences"]),
+                "waste_kwh": _to_float(r["waste_kwh"]),
+                "waste_cost_usd": _to_float(r["waste_cost_usd"]),
+                "last_seen": r["last_seen"],
+                "recommendation": meta["recommendation"],
+            })
+
+    if not daily_series:
         return _response(404, {"error": f"No telemetry found for building {building_id}."})
 
-    total_consumed = sum(_to_float(r["consumed_kwh"]) for r in d_rows)
-    total_solar = sum(_to_float(r["solar_generated_kwh"]) for r in d_rows)
-    total_waste = sum(_to_float(r["waste_kwh"]) for r in d_rows)
-    total_waste_cost = sum(_to_float(r["waste_cost_usd"]) for r in d_rows)
+    daily_series.sort(key=lambda d: d["date"])
+    hourly_profile.sort(key=lambda h: h["hour"])
+    anomalies.sort(key=lambda a: a["waste_cost_usd"], reverse=True)
 
-    equipment_totals = {
-        "hvac_kwh": round(sum(_to_float(r["hvac_kwh"]) for r in d_rows), 2),
-        "lighting_kwh": round(sum(_to_float(r["lighting_kwh"]) for r in d_rows), 2),
-        "chiller_kwh": round(sum(_to_float(r["chiller_kwh"]) for r in d_rows), 2),
-        "ev_charger_kwh": round(sum(_to_float(r["ev_charger_kwh"]) for r in d_rows), 2),
+    total_consumed = sum(d["consumed_kwh"] for d in daily_series)
+    total_solar = sum(d["solar_generated_kwh"] for d in daily_series)
+    total_waste = sum(d["waste_kwh"] for d in daily_series)
+    total_waste_cost = sum(d["waste_cost_usd"] for d in daily_series)
+
+    payload = {
+        "building_id": building_id,
+        "summary": {
+            "consumed_kwh": round(total_consumed, 2),
+            "solar_generated_kwh": round(total_solar, 2),
+            "waste_kwh": round(total_waste, 2),
+            "waste_cost_usd": round(total_waste_cost, 2),
+            "solar_offset_pct": round((total_solar / total_consumed) * 100.0, 1) if total_consumed > 0 else 0.0,
+            "anomaly_count": sum(a["occurrences"] for a in anomalies),
+        },
+        "equipment_breakdown": {
+            "hvac_kwh": round(hvac_total, 2),
+            "lighting_kwh": round(lighting_total, 2),
+            "chiller_kwh": round(chiller_total, 2),
+            "ev_charger_kwh": round(ev_total, 2),
+        },
+        "daily_series": daily_series[-30:],
+        "hourly_profile": hourly_profile,
+        "anomalies": anomalies,
+        "query_metrics": metrics,
     }
 
-    daily_series = [
-        {
-            "date": r["date_str"],
-            "consumed_kwh": _to_float(r["consumed_kwh"]),
-            "solar_generated_kwh": _to_float(r["solar_generated_kwh"]),
-            "waste_kwh": _to_float(r["waste_kwh"]),
-            "waste_cost_usd": _to_float(r["waste_cost_usd"]),
-        }
-        for r in d_rows
-    ]
-
-    hourly_profile = [
-        {
-            "hour": _to_int(r["hour_of_day"]),
-            "avg_consumed_kwh": _to_float(r["avg_consumed_kwh"]),
-            "avg_solar_kwh": _to_float(r["avg_solar_kwh"]),
-            "avg_waste_kwh": _to_float(r["avg_waste_kwh"]),
-        }
-        for r in h_rows
-    ]
-
-    anomalies = []
-    for r in a_rows:
-        atype = r["anomaly_type"]
-        meta = RECOMMENDATIONS.get(
-            atype,
-            {
-                "title": atype.replace("_", " ").title(),
-                "recommendation": "Inspect building sub-meter telemetry and BMS logs.",
-                "system": "Facility",
-            },
-        )
-        anomalies.append({
-            "building_id": building_id,
-            "anomaly_type": atype,
-            "title": meta["title"],
-            "system": meta["system"],
-            "severity": r["severity"],
-            "occurrences": _to_int(r["occurrences"]),
-            "waste_kwh": _to_float(r["waste_kwh"]),
-            "waste_cost_usd": _to_float(r["waste_cost_usd"]),
-            "last_seen": r["last_seen"],
-            "recommendation": meta["recommendation"],
-        })
-
-    return _response(
-        200,
-        {
-            "building_id": building_id,
-            "summary": {
-                "consumed_kwh": round(total_consumed, 2),
-                "solar_generated_kwh": round(total_solar, 2),
-                "waste_kwh": round(total_waste, 2),
-                "waste_cost_usd": round(total_waste_cost, 2),
-                "solar_offset_pct": round((total_solar / total_consumed) * 100.0, 1) if total_consumed > 0 else 0.0,
-                "anomaly_count": sum(a["occurrences"] for a in anomalies),
-            },
-            "equipment_breakdown": equipment_totals,
-            "daily_series": daily_series[-30:],
-            "hourly_profile": hourly_profile,
-            "anomalies": anomalies,
-            "query_metrics": metrics,
-        },
-    )
+    _put_cached_payload(cache_key, payload)
+    return _response(200, payload)
 
 
 def handle_query_metrics():
@@ -514,16 +568,18 @@ def lambda_handler(event, context):
 
     raw_path = event.get("rawPath", "")
     path_params = event.get("pathParameters") or {}
+    query_params = event.get("queryStringParameters") or {}
+    nocache = str(query_params.get("nocache", "")).lower() == "true"
 
     try:
         if raw_path.endswith("/api/overview"):
-            return handle_overview()
+            return handle_overview(nocache=nocache)
         if "/api/buildings/" in raw_path and raw_path.endswith("/telemetry"):
             building_id = path_params.get("id")
             if not building_id:
                 parts = raw_path.strip("/").split("/")
                 building_id = parts[-2] if len(parts) >= 3 else ""
-            return handle_building_telemetry(building_id)
+            return handle_building_telemetry(building_id, nocache=nocache)
         if raw_path.endswith("/api/query-metrics"):
             return handle_query_metrics()
         return _response(404, {"error": f"Route not found: {raw_path}"})

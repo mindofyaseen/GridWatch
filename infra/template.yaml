@@ -1,11 +1,11 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: GridWatch Solar and Smart-Building Energy Waste Detector SaaS Baseline
+Description: GridWatch Solar and Smart-Building Energy Waste Detector SaaS Well-Architected v2
 
 Parameters:
   EnvironmentName:
     Type: String
-    Default: prod
+    Default: Production
 
 Globals:
   Function:
@@ -13,7 +13,11 @@ Globals:
     MemorySize: 512
     Runtime: python3.12
     Architectures:
-      - x86_64
+      - arm64
+    Tags:
+      Project: GridWatch
+      Environment: !Ref EnvironmentName
+      CostCenter: EnergyAnalytics
 
 Resources:
   TelemetryBucket:
@@ -25,6 +29,28 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: TransitionRawJsonToGlacierAndExpire
+            Status: Enabled
+            Prefix: telemetry/
+            Transitions:
+              - TransitionInDays: 30
+                StorageClass: GLACIER_IR
+            ExpirationInDays: 90
+          - Id: TransitionParquetToGlacierIR
+            Status: Enabled
+            Prefix: parquet/
+            Transitions:
+              - TransitionInDays: 90
+                StorageClass: GLACIER_IR
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
 
   AthenaResultsBucket:
     Type: AWS::S3::Bucket
@@ -40,6 +66,13 @@ Resources:
           - Id: ExpireQueryResults
             Status: Enabled
             ExpirationInDays: 7
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
 
   FrontendBucket:
     Type: AWS::S3::Bucket
@@ -50,6 +83,13 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
 
   FrontendOAC:
     Type: AWS::CloudFront::OriginAccessControl
@@ -92,6 +132,13 @@ Resources:
           - ErrorCode: 404
             ResponseCode: 200
             ResponsePagePath: /index.html
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
 
   FrontendBucketPolicy:
     Type: AWS::S3::BucketPolicy
@@ -110,13 +157,35 @@ Resources:
               StringEquals:
                 AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}"
 
+  GridWatchQueryCache:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: gridwatch-query-cache
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: cache_key
+          AttributeType: S
+      KeySchema:
+        - AttributeName: cache_key
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
+
   GridWatchGlueDatabase:
     Type: AWS::Glue::Database
     Properties:
       CatalogId: !Ref AWS::AccountId
       DatabaseInput:
         Name: gridwatch_db
-        Description: Raw unoptimized smart-meter telemetry database for GridWatch baseline
+        Description: Partitioned Parquet smart-meter telemetry database for GridWatch
 
   GridWatchGlueTable:
     Type: AWS::Glue::Table
@@ -126,22 +195,34 @@ Resources:
       DatabaseName: gridwatch_db
       TableInput:
         Name: smart_meter_telemetry
-        Description: Uncompressed unpartitioned JSON smart-meter telemetry
+        Description: Snappy-compressed partitioned Parquet smart-meter telemetry with Athena Partition Projection
         TableType: EXTERNAL_TABLE
         Parameters:
-          classification: json
-          compressionType: none
+          classification: parquet
+          compressionType: snappy
+          projection.enabled: "true"
+          projection.building_id.type: enum
+          projection.building_id.values: BLDG-01,BLDG-02,BLDG-03,BLDG-04,BLDG-05,BLDG-06,BLDG-07,BLDG-08,BLDG-09,BLDG-10,BLDG-11,BLDG-12
+          projection.date_str.type: date
+          projection.date_str.range: 2026-08-01,2026-12-31
+          projection.date_str.format: yyyy-MM-dd
+          projection.date_str.interval: "1"
+          projection.date_str.interval.unit: DAYS
+          storage.location.template: !Sub "s3://${TelemetryBucket}/parquet/building_id=${!building_id}/date_str=${!date_str}/"
+        PartitionKeys:
+          - Name: building_id
+            Type: string
+          - Name: date_str
+            Type: string
         StorageDescriptor:
-          Location: !Sub "s3://${TelemetryBucket}/telemetry/"
-          InputFormat: org.apache.hadoop.mapred.TextInputFormat
-          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          Location: !Sub "s3://${TelemetryBucket}/parquet/"
+          InputFormat: org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
           SerdeInfo:
-            SerializationLibrary: org.openx.data.jsonserde.JsonSerDe
+            SerializationLibrary: org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
             Parameters:
-              ignore.malformed.json: "true"
+              serialization.format: "1"
           Columns:
-            - Name: building_id
-              Type: string
             - Name: building_name
               Type: string
             - Name: building_type
@@ -149,8 +230,6 @@ Resources:
             - Name: region_zone
               Type: string
             - Name: timestamp
-              Type: string
-            - Name: date_str
               Type: string
             - Name: hour_of_day
               Type: int
@@ -196,11 +275,21 @@ Resources:
         PublishCloudWatchMetricsEnabled: true
         ResultConfiguration:
           OutputLocation: !Sub "s3://${AthenaResultsBucket}/query-results/"
+      Tags:
+        - Key: Project
+          Value: GridWatch
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostCenter
+          Value: EnergyAnalytics
 
   GridWatchHttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
       StageName: $default
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
       CorsConfiguration:
         AllowOrigins:
           - "*"
@@ -211,6 +300,10 @@ Resources:
           - Content-Type
           - Authorization
           - X-Requested-With
+      Tags:
+        Project: GridWatch
+        Environment: !Ref EnvironmentName
+        CostCenter: EnergyAnalytics
 
   GridWatchApiFunction:
     Type: AWS::Serverless::Function
@@ -225,12 +318,19 @@ Resources:
           ATHENA_WORKGROUP: !Ref GridWatchAthenaWorkgroup
           ATHENA_OUTPUT_BUCKET: !Ref AthenaResultsBucket
           TELEMETRY_BUCKET: !Ref TelemetryBucket
+          CACHE_TABLE_NAME: !Ref GridWatchQueryCache
+          CACHE_TTL_SECONDS: "300"
       Policies:
         - S3ReadPolicy:
             BucketName: !Ref TelemetryBucket
         - S3CrudPolicy:
             BucketName: !Ref AthenaResultsBucket
         - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+              Resource: !GetAtt GridWatchQueryCache.Arn
             - Effect: Allow
               Action:
                 - athena:StartQueryExecution
@@ -270,7 +370,7 @@ Outputs:
     Description: API Gateway HTTP API endpoint URL
     Value: !Sub "https://${GridWatchHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
   TelemetryBucketName:
-    Description: S3 bucket for raw smart-meter JSON logs
+    Description: S3 bucket for smart-meter telemetry
     Value: !Ref TelemetryBucket
   AthenaResultsBucketName:
     Description: S3 bucket for Athena query results
@@ -287,3 +387,6 @@ Outputs:
   AthenaWorkgroupName:
     Description: Athena Workgroup Name
     Value: !Ref GridWatchAthenaWorkgroup
+  QueryCacheTableName:
+    Description: DynamoDB TTL query cache table name
+    Value: !Ref GridWatchQueryCache

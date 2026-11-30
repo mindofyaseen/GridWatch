@@ -1,0 +1,75 @@
+{
+  "generated_at_utc": "2026-11-30T10:35:56.607489+00:00",
+  "overview_vs_baseline": {
+    "cold_parquet": {
+      "before_DataScannedMB": 730.1,
+      "after_DataScannedMB": 9.4601,
+      "scan_reduction_pct": 98.7,
+      "before_EngineExecutionTimeInMillis": 2832.2,
+      "after_EngineExecutionTimeInMillis": 2343.4,
+      "engine_latency_reduction_pct": 17.26,
+      "before_wall_latency_ms": 5668.88,
+      "after_wall_latency_ms": 4550.79,
+      "wall_latency_reduction_pct": 19.72,
+      "before_EstimatedQueryCostUSD": 0.003481,
+      "after_EstimatedQueryCostUSD": 4.5e-05,
+      "cost_reduction_pct": 98.71,
+      "before_EstimatedCO2Grams": 0.2416,
+      "after_EstimatedCO2Grams": 0.0954,
+      "co2_reduction_pct": 60.51
+    },
+    "warm_cache": {
+      "before_DataScannedMB": 730.1,
+      "after_DataScannedMB": 0.0,
+      "scan_reduction_pct": 100.0,
+      "before_EngineExecutionTimeInMillis": 2832.2,
+      "after_EngineExecutionTimeInMillis": 5.2,
+      "engine_latency_reduction_pct": 99.82,
+      "before_wall_latency_ms": 5668.88,
+      "after_wall_latency_ms": 1215.43,
+      "wall_latency_reduction_pct": 78.56,
+      "before_EstimatedQueryCostUSD": 0.003481,
+      "after_EstimatedQueryCostUSD": 0.0,
+      "cost_reduction_pct": 100.0,
+      "before_EstimatedCO2Grams": 0.2416,
+      "after_EstimatedCO2Grams": 0.0002,
+      "co2_reduction_pct": 99.92
+    }
+  },
+  "building_telemetry_vs_baseline": {
+    "cold_parquet": {
+      "before_DataScannedMB": 730.1,
+      "after_DataScannedMB": 1.2516,
+      "scan_reduction_pct": 99.83,
+      "before_EngineExecutionTimeInMillis": 2731.4,
+      "after_EngineExecutionTimeInMillis": 873.4,
+      "engine_latency_reduction_pct": 68.02,
+      "before_wall_latency_ms": 5298.91,
+      "after_wall_latency_ms": 2394.74,
+      "wall_latency_reduction_pct": 54.81,
+      "before_EstimatedQueryCostUSD": 0.003481,
+      "after_EstimatedQueryCostUSD": 6e-06,
+      "cost_reduction_pct": 99.83,
+      "before_EstimatedCO2Grams": 0.2376,
+      "after_EstimatedCO2Grams": 0.0352,
+      "co2_reduction_pct": 85.19
+    },
+    "warm_cache": {
+      "before_DataScannedMB": 730.1,
+      "after_DataScannedMB": 0.0,
+      "scan_reduction_pct": 100.0,
+      "before_EngineExecutionTimeInMillis": 2731.4,
+      "after_EngineExecutionTimeInMillis": 4.8,
+      "engine_latency_reduction_pct": 99.82,
+      "before_wall_latency_ms": 5298.91,
+      "after_wall_latency_ms": 824.97,
+      "wall_latency_reduction_pct": 84.43,
+      "before_EstimatedQueryCostUSD": 0.003481,
+      "after_EstimatedQueryCostUSD": 0.0,
+      "cost_reduction_pct": 100.0,
+      "before_EstimatedCO2Grams": 0.2376,
+      "after_EstimatedCO2Grams": 0.0002,
+      "co2_reduction_pct": 99.92
+    }
+  }
+}

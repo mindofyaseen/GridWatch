@@ -1,0 +1,319 @@
+{
+  "generated_at_utc": "2026-11-30T10:35:56.594039+00:00",
+  "api_url": "https://bfg22w2rq1.execute-api.us-east-1.amazonaws.com",
+  "building_id": "BLDG-01",
+  "architecture_mode": "partitioned_snappy_parquet_dynamodb_cache_arm64",
+  "endpoints": {
+    "overview_cold_parquet": {
+      "url": "https://bfg22w2rq1.execute-api.us-east-1.amazonaws.com/api/overview?nocache=true",
+      "iterations": 5,
+      "avg_DataScannedInBytes": 9919585,
+      "avg_DataScannedMB": 9.4601,
+      "avg_EngineExecutionTimeInMillis": 2343.4,
+      "avg_wall_latency_ms": 4550.79,
+      "avg_EstimatedQueryCostUSD": 4.5e-05,
+      "avg_EstimatedCO2Grams": 0.0954,
+      "http_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "runs": [
+        {
+          "run": 1,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 5521.03,
+          "DataScannedInBytes": 9919585,
+          "DataScannedMB": 9.4601,
+          "EngineExecutionTimeInMillis": 1999,
+          "EstimatedQueryCostUSD": 4.5e-05,
+          "EstimatedCO2Grams": 0.0816
+        },
+        {
+          "run": 2,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 3255.44,
+          "DataScannedInBytes": 9919585,
+          "DataScannedMB": 9.4601,
+          "EngineExecutionTimeInMillis": 1708,
+          "EstimatedQueryCostUSD": 4.5e-05,
+          "EstimatedCO2Grams": 0.07
+        },
+        {
+          "run": 3,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 4389.86,
+          "DataScannedInBytes": 9919585,
+          "DataScannedMB": 9.4601,
+          "EngineExecutionTimeInMillis": 2678,
+          "EstimatedQueryCostUSD": 4.5e-05,
+          "EstimatedCO2Grams": 0.1088
+        },
+        {
+          "run": 4,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 5444.31,
+          "DataScannedInBytes": 9919585,
+          "DataScannedMB": 9.4601,
+          "EngineExecutionTimeInMillis": 2947,
+          "EstimatedQueryCostUSD": 4.5e-05,
+          "EstimatedCO2Grams": 0.1195
+        },
+        {
+          "run": 5,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 4143.29,
+          "DataScannedInBytes": 9919585,
+          "DataScannedMB": 9.4601,
+          "EngineExecutionTimeInMillis": 2385,
+          "EstimatedQueryCostUSD": 4.5e-05,
+          "EstimatedCO2Grams": 0.0971
+        }
+      ]
+    },
+    "overview_warm_cache": {
+      "url": "https://bfg22w2rq1.execute-api.us-east-1.amazonaws.com/api/overview",
+      "iterations": 5,
+      "avg_DataScannedInBytes": 0,
+      "avg_DataScannedMB": 0.0,
+      "avg_EngineExecutionTimeInMillis": 5.2,
+      "avg_wall_latency_ms": 1215.43,
+      "avg_EstimatedQueryCostUSD": 0.0,
+      "avg_EstimatedCO2Grams": 0.0002,
+      "http_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "runs": [
+        {
+          "run": 1,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 1329.96,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 6,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        },
+        {
+          "run": 2,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 1160.93,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 5,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        },
+        {
+          "run": 3,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 1447.53,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 5,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        },
+        {
+          "run": 4,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 1111.67,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 5,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        },
+        {
+          "run": 5,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 1027.08,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 5,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        }
+      ]
+    },
+    "building_cold_parquet": {
+      "url": "https://bfg22w2rq1.execute-api.us-east-1.amazonaws.com/api/buildings/BLDG-01/telemetry?nocache=true",
+      "iterations": 5,
+      "avg_DataScannedInBytes": 1312431,
+      "avg_DataScannedMB": 1.2516,
+      "avg_EngineExecutionTimeInMillis": 873.4,
+      "avg_wall_latency_ms": 2394.74,
+      "avg_EstimatedQueryCostUSD": 6e-06,
+      "avg_EstimatedCO2Grams": 0.0352,
+      "http_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "runs": [
+        {
+          "run": 1,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 2384.55,
+          "DataScannedInBytes": 1312431,
+          "DataScannedMB": 1.2516,
+          "EngineExecutionTimeInMillis": 691,
+          "EstimatedQueryCostUSD": 6e-06,
+          "EstimatedCO2Grams": 0.0279
+        },
+        {
+          "run": 2,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 2221.61,
+          "DataScannedInBytes": 1312431,
+          "DataScannedMB": 1.2516,
+          "EngineExecutionTimeInMillis": 836,
+          "EstimatedQueryCostUSD": 6e-06,
+          "EstimatedCO2Grams": 0.0337
+        },
+        {
+          "run": 3,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 2490.27,
+          "DataScannedInBytes": 1312431,
+          "DataScannedMB": 1.2516,
+          "EngineExecutionTimeInMillis": 917,
+          "EstimatedQueryCostUSD": 6e-06,
+          "EstimatedCO2Grams": 0.0369
+        },
+        {
+          "run": 4,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 2001.55,
+          "DataScannedInBytes": 1312431,
+          "DataScannedMB": 1.2516,
+          "EngineExecutionTimeInMillis": 616,
+          "EstimatedQueryCostUSD": 6e-06,
+          "EstimatedCO2Grams": 0.0249
+        },
+        {
+          "run": 5,
+          "http_status": 200,
+          "cache_status": "COLD PARQUET",
+          "wall_latency_ms": 2875.73,
+          "DataScannedInBytes": 1312431,
+          "DataScannedMB": 1.2516,
+          "EngineExecutionTimeInMillis": 1307,
+          "EstimatedQueryCostUSD": 6e-06,
+          "EstimatedCO2Grams": 0.0525
+        }
+      ]
+    },
+    "building_warm_cache": {
+      "url": "https://bfg22w2rq1.execute-api.us-east-1.amazonaws.com/api/buildings/BLDG-01/telemetry",
+      "iterations": 5,
+      "avg_DataScannedInBytes": 0,
+      "avg_DataScannedMB": 0.0,
+      "avg_EngineExecutionTimeInMillis": 4.8,
+      "avg_wall_latency_ms": 824.97,
+      "avg_EstimatedQueryCostUSD": 0.0,
+      "avg_EstimatedCO2Grams": 0.0002,
+      "http_statuses": [
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "runs": [
+        {
+          "run": 1,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 858.13,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 5,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        },
+        {
+          "run": 2,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 824.22,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 4,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        },
+        {
+          "run": 3,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 804.17,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 5,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        },
+        {
+          "run": 4,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 837.6,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 5,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        },
+        {
+          "run": 5,
+          "http_status": 200,
+          "cache_status": "WARM CACHE",
+          "wall_latency_ms": 800.72,
+          "DataScannedInBytes": 0,
+          "DataScannedMB": 0.0,
+          "EngineExecutionTimeInMillis": 5,
+          "EstimatedQueryCostUSD": 0.0,
+          "EstimatedCO2Grams": 0.0002
+        }
+      ]
+    },
+    "query_metrics_check": {
+      "http_status": 200,
+      "wall_latency_ms": 825.07,
+      "last_recorded": {
+        "DataScannedInBytes": 0,
+        "DataScannedMB": 0.0,
+        "EngineExecutionTimeInMillis": 5,
+        "EstimatedQueryCostUSD": 0.0,
+        "EstimatedCO2Grams": 0.0002,
+        "CacheStatus": "WARM CACHE",
+        "QueryExecutionId": "dynamodb-ttl-cache",
+        "Endpoint": "/api/buildings/BLDG-01/telemetry",
+        "Timestamp": "2026-11-30T10:35:54.789320+00:00"
+      }
+    }
+  }
+}

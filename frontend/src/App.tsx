@@ -20,11 +20,11 @@ export function App() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadOverview = useCallback(async () => {
+  const loadOverview = useCallback(async (nocache = false) => {
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchOverview();
+      const data = await fetchOverview(nocache);
       setOverview(data);
       setQueryMetrics(data.query_metrics);
     } catch (err) {
@@ -35,27 +35,38 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    loadOverview();
+    loadOverview(false);
   }, [loadOverview]);
 
-  const handleSelectBuilding = useCallback(async (buildingId: string | null) => {
-    setSelectedBuildingId(buildingId);
-    if (!buildingId) {
-      setBuildingDetail(null);
-      return;
+  const handleSelectBuilding = useCallback(
+    async (buildingId: string | null, nocache = false) => {
+      setSelectedBuildingId(buildingId);
+      if (!buildingId) {
+        setBuildingDetail(null);
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const detail = await fetchBuildingTelemetry(buildingId, nocache);
+        setBuildingDetail(detail);
+        setQueryMetrics(detail.query_metrics);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load building telemetry.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    []
+  );
+
+  const handleRunColdQuery = useCallback(() => {
+    if (selectedBuildingId) {
+      handleSelectBuilding(selectedBuildingId, true);
+    } else {
+      loadOverview(true);
     }
-    setLoading(true);
-    setError(null);
-    try {
-      const detail = await fetchBuildingTelemetry(buildingId);
-      setBuildingDetail(detail);
-      setQueryMetrics(detail.query_metrics);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load building telemetry.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  }, [selectedBuildingId, handleSelectBuilding, loadOverview]);
 
   const selectedBuildingMeta = overview?.buildings.find(
     (b) => b.building_id === selectedBuildingId
@@ -100,8 +111,8 @@ export function App() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-bold tracking-tight text-white">GridWatch</h1>
-                <span className="rounded border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-cyan-300">
-                  Industrial SaaS
+                <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] uppercase text-emerald-300">
+                  Well-Architected v2
                 </span>
               </div>
               <p className="text-xs text-slate-400">
@@ -120,13 +131,15 @@ export function App() {
             )}
             <button
               onClick={() =>
-                selectedBuildingId ? handleSelectBuilding(selectedBuildingId) : loadOverview()
+                selectedBuildingId
+                  ? handleSelectBuilding(selectedBuildingId, false)
+                  : loadOverview(false)
               }
               disabled={loading}
               className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-cyan-500/50 hover:text-white disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-cyan-400" : ""}`} />
-              Refresh Athena
+              Refresh Telemetry
             </button>
           </div>
         </div>
@@ -151,11 +164,15 @@ export function App() {
           <MicrogridScene3D
             buildings={overview.buildings}
             selectedBuildingId={selectedBuildingId}
-            onSelectBuilding={handleSelectBuilding}
+            onSelectBuilding={(id) => handleSelectBuilding(id, false)}
           />
         )}
 
-        <QueryCostMeter metrics={queryMetrics} loading={loading} />
+        <QueryCostMeter
+          metrics={queryMetrics}
+          loading={loading}
+          onRunColdQuery={handleRunColdQuery}
+        />
 
         <TelemetryCharts
           dailySeries={activeDailySeries}
@@ -182,7 +199,7 @@ export function App() {
                   return (
                     <button
                       key={b.building_id}
-                      onClick={() => handleSelectBuilding(b.building_id)}
+                      onClick={() => handleSelectBuilding(b.building_id, false)}
                       className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left transition ${
                         isSel
                           ? "border-cyan-500 bg-cyan-950/40"
@@ -217,7 +234,7 @@ export function App() {
             <div className="lg:col-span-2">
               <AnomalyFeed
                 anomalies={activeAnomalies}
-                onSelectBuilding={(id) => handleSelectBuilding(id)}
+                onSelectBuilding={(id) => handleSelectBuilding(id, false)}
               />
             </div>
           </div>

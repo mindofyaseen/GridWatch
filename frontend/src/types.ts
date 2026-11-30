@@ -4,6 +4,7 @@ export interface QueryMetrics {
   EngineExecutionTimeInMillis: number;
   EstimatedQueryCostUSD: number;
   EstimatedCO2Grams: number;
+  CacheStatus?: "COLD PARQUET" | "WARM CACHE" | string;
   QueryExecutionId?: string;
   Endpoint?: string;
   Timestamp?: string;
