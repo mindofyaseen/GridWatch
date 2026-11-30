@@ -37,6 +37,7 @@ export function App() {
   const [tourOpen, setTourOpen] = useState<boolean>(false);
   const [tourStep, setTourStep] = useState<number>(0);
   const [roleFocus, setRoleFocus] = useState<RoleFocus>("cfo");
+  const [duelTriggerNonce, setDuelTriggerNonce] = useState<number>(0);
 
   const [actionStatuses, setActionStatuses] = useState<Record<string, ActionStatus>>(() => {
     try {
@@ -124,6 +125,19 @@ export function App() {
     },
     [scrollToSection]
   );
+
+  const handleInspectHighestWaste = useCallback(() => {
+    if (overview && overview.buildings.length > 0) {
+      const highest = [...overview.buildings].sort((a, b) => b.waste_cost_usd - a.waste_cost_usd)[0];
+      void handleSelectBuilding(highest.building_id, false);
+    }
+    scrollToSection("twin");
+  }, [overview, handleSelectBuilding, scrollToSection]);
+
+  const handleTriggerLiveDuel = useCallback(() => {
+    scrollToSection("architecture");
+    setDuelTriggerNonce((n) => n + 1);
+  }, [scrollToSection]);
 
   const selectedBuildingMeta = overview?.buildings.find(
     (b) => b.building_id === selectedBuildingId
@@ -444,7 +458,7 @@ export function App() {
               />
             ) : (
               <div className="solar-card flex h-[560px] animate-pulse items-center justify-center rounded-2xl text-sm text-[#737d78]">
-                Loading sunlit 24-hour 3D solar campus...
+                Loading 90 days of live smart-meter telemetry...
               </div>
             )}
           </div>
@@ -458,6 +472,8 @@ export function App() {
             setTourOpen(true);
             scrollToSection("overview");
           }}
+          onInspectHighestWaste={handleInspectHighestWaste}
+          onTriggerLiveDuel={handleTriggerLiveDuel}
         />
 
         {/* Section 2: Live Microgrid Energy Flow + Portfolio Performance */}
@@ -598,7 +614,7 @@ export function App() {
               </p>
             </div>
 
-            <LiveAwsDuel buildings={overview.buildings} />
+            <LiveAwsDuel buildings={overview.buildings} autoRunNonce={duelTriggerNonce} />
 
             <GuardrailsPanel />
 
@@ -610,6 +626,34 @@ export function App() {
             />
           </section>
         )}
+
+        {/* Executive Takeaway Strip */}
+        <section className="no-print border-t border-[#0f2419]/10 py-8">
+          <div className="solar-card flex flex-wrap items-center justify-between gap-4 rounded-2xl px-6 py-5">
+            <div className="max-w-3xl text-xs leading-relaxed text-[#526058]">
+              <span className="font-semibold text-[#0f2419]">Executive Takeaway:</span>{" "}
+              GridWatch proves that clean-energy savings in commercial buildings and Well-Architected cloud efficiency reinforce each other, cutting both facility utility waste and AWS analytics scans by 99.83%.
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+              <a
+                href="https://github.com/mindofyaseen/GridWatch"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg border border-[#0f2419]/15 bg-[#f7f6f2] px-3.5 py-2 text-[#0f2419] hover:bg-[#efece5]"
+              >
+                GitHub Repository
+              </a>
+              <a
+                href="https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v5-production-complete"
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg bg-[#0f2419] px-3.5 py-2 text-white hover:bg-[#1a3a29]"
+              >
+                View v1 to v5 Diff
+              </a>
+            </div>
+          </div>
+        </section>
 
         <footer className="no-print border-t border-[#0f2419]/10 py-10 text-xs text-[#737d78]">
           <div className="flex flex-wrap items-center justify-between gap-4">

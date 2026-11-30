@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import { fetchForecast } from "../api";
 import { BuildingSummary, ForecastResponse } from "../types";
+import { InfoTip } from "./InfoTip";
 
 interface ForecastPanelProps {
   buildings: BuildingSummary[];
@@ -57,9 +58,17 @@ export const ForecastPanel: React.FC<ForecastPanelProps> = ({
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#059669]">
             <BatteryCharging className="h-4 w-4 text-[#f59e0b]" />
             <span>7-Day Rolling Solar and BESS Dispatch Forecast</span>
+            <InfoTip
+              term="BESS Battery Dispatch"
+              explanation="Charges on-site batteries using cheap midday solar power and discharges them in the evening to avoid expensive utility rates."
+            />
           </div>
-          <h3 className="mt-1 text-xl font-semibold text-[#0f2419]">
+          <h3 className="mt-1 flex items-center text-xl font-semibold text-[#0f2419]">
             Peak-Tariff Shaving and Battery Dispatch Studio
+            <InfoTip
+              term="Peak Tariff Window"
+              explanation="The evening hours (17:00 to 20:00) when utilities charge the highest electricity rates per kilowatt-hour."
+            />
           </h3>
         </div>
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { fetchGuardrailsStatus } from "../api";
 import { GuardrailsStatusResponse } from "../types";
+import { InfoTip } from "./InfoTip";
 
 export const GuardrailsPanel: React.FC = () => {
   const [status, setStatus] = useState<GuardrailsStatusResponse | null>(null);
@@ -32,7 +33,13 @@ export const GuardrailsPanel: React.FC = () => {
 
       <div className="grid grid-cols-2 gap-4 border-y border-[#0f2419]/10 py-4 text-xs sm:grid-cols-4">
         <div>
-          <div className="text-[#737d78]">Compute architecture</div>
+          <div className="flex items-center text-[#737d78]">
+            Compute architecture
+            <InfoTip
+              term="Graviton ARM64"
+              explanation="AWS energy-efficient server processors that run GridWatch faster while using less electricity than legacy x86 chips."
+            />
+          </div>
           <div className="mt-1 font-mono font-semibold text-[#0f2419]">
             {status.architecture} ({status.tunedMemoryMb} MB)
           </div>

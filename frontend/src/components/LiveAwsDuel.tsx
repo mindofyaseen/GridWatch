@@ -1,30 +1,39 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Play, Zap } from "lucide-react";
 import { fetchDuel } from "../api";
 import { BuildingSummary, DuelResponse } from "../types";
+import { InfoTip } from "./InfoTip";
 
 interface LiveAwsDuelProps {
   buildings: BuildingSummary[];
+  autoRunNonce?: number;
 }
 
-export const LiveAwsDuel: React.FC<LiveAwsDuelProps> = ({ buildings }) => {
+export const LiveAwsDuel: React.FC<LiveAwsDuelProps> = ({ buildings, autoRunNonce = 0 }) => {
   const [selectedId, setSelectedId] = useState<string>("BLDG-01");
   const [loading, setLoading] = useState<boolean>(false);
   const [duel, setDuel] = useState<DuelResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const runDuel = async () => {
+  const runDuel = async (targetId = selectedId) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchDuel(selectedId);
+      const res = await fetchDuel(targetId);
       setDuel(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to run live AWS duel.");
+      setError(err instanceof Error ? err.message : "Unable to reach the live AWS duel endpoint. Please try again.");
     } finally {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (autoRunNonce > 0) {
+      setSelectedId("BLDG-01");
+      void runDuel("BLDG-01");
+    }
+  }, [autoRunNonce]);
 
   return (
     <div className="solar-card space-y-5 rounded-2xl p-6">
@@ -35,6 +44,14 @@ export const LiveAwsDuel: React.FC<LiveAwsDuelProps> = ({ buildings }) => {
             <h3 className="text-base font-semibold text-[#0f2419]">
               Live in-browser AWS duel: v1 Raw JSON vs v2 Parquet
             </h3>
+            <InfoTip
+              term="Parquet + Partition Projection"
+              explanation="Stores building data in compressed columns by building and date so AWS only reads what you ask for, cutting scans by 99.83%."
+            />
+            <InfoTip
+              term="Warm Cache"
+              explanation="Saves recent answers in DynamoDB for 5 minutes so repeat clicks return in milliseconds with zero Athena scan."
+            />
           </div>
           <p className="mt-0.5 text-[13px] text-[#526058]">
             Execute a live side-by-side Athena and DynamoDB benchmark directly against deployed AWS infrastructure
@@ -55,12 +72,12 @@ export const LiveAwsDuel: React.FC<LiveAwsDuelProps> = ({ buildings }) => {
           </select>
 
           <button
-            onClick={runDuel}
+            onClick={() => void runDuel(selectedId)}
             disabled={loading}
-            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#0f2419] text-white px-4 text-xs font-medium text-[#0f2419] transition-colors duration-150 hover:bg-[#1a3a29] disabled:opacity-50"
+            className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-[#0f2419] px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-[#1a3a29] disabled:opacity-50"
           >
             <Play className="h-3.5 w-3.5 text-[#f59e0b]" strokeWidth={1.75} />
-            {loading ? "Running 3 live AWS queries..." : "Run live v1 vs v2 duel"}
+            {loading ? "Running live v1 Raw JSON vs v2 Parquet race on AWS Athena..." : "Run live v1 vs v2 duel"}
           </button>
         </div>
       </div>

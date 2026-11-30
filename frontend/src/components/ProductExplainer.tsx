@@ -4,11 +4,15 @@ import { ArrowRight, BatteryCharging, Building2, Cpu, HelpCircle, Radar } from "
 interface ProductExplainerProps {
   onNavigateSection: (id: string) => void;
   onStartTour: () => void;
+  onInspectHighestWaste: () => void;
+  onTriggerLiveDuel: () => void;
 }
 
 export const ProductExplainer: React.FC<ProductExplainerProps> = ({
   onNavigateSection,
   onStartTour,
+  onInspectHighestWaste,
+  onTriggerLiveDuel,
 }) => {
   const steps = [
     {
@@ -76,6 +80,29 @@ export const ProductExplainer: React.FC<ProductExplainerProps> = ({
           >
             Take 60-Second Interactive Tour
             <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        {/* 3 One-Click Starter Scenario Buttons */}
+        <div className="mt-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-[#0f2419]/10 bg-[#f7f6f2] p-3">
+          <span className="mr-1 text-xs font-semibold text-[#526058]">Try a 1-click scenario:</span>
+          <button
+            onClick={onInspectHighestWaste}
+            className="cursor-pointer rounded-lg border border-[#dc2626]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#dc2626] transition hover:bg-[#fef2f2]"
+          >
+            Show Me Where Money Is Wasted
+          </button>
+          <button
+            onClick={onTriggerLiveDuel}
+            className="cursor-pointer rounded-lg border border-[#0284c7]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#0284c7] transition hover:bg-[#f0f9ff]"
+          >
+            Watch AWS Cut Data Scans by 99.83%
+          </button>
+          <button
+            onClick={() => onNavigateSection("simulator")}
+            className="cursor-pointer rounded-lg border border-[#059669]/25 bg-white px-3 py-1.5 text-xs font-semibold text-[#059669] transition hover:bg-[#ecfdf5]"
+          >
+            Calculate My Annual Savings
           </button>
         </div>
 

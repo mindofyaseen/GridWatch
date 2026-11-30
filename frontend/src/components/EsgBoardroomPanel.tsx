@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Cloud, Leaf, Printer, RefreshCw, TreePine } from "lucide-react";
 import { fetchEsgBrief } from "../api";
 import { EsgBriefResponse } from "../types";
+import { InfoTip } from "./InfoTip";
 
 export const EsgBoardroomPanel: React.FC = () => {
   const [data, setData] = useState<EsgBriefResponse | null>(null);
@@ -99,7 +100,13 @@ export const EsgBoardroomPanel: React.FC = () => {
                 </div>
 
                 <div className="print-light-card rounded-xl border border-[#0f2419]/10 bg-[#f7f6f2] p-4">
-                  <div className="text-xs text-[#737d78]">Avoidable Scope 2 CO2</div>
+                  <div className="flex items-center text-xs text-[#737d78]">
+                    Avoidable Scope 2 CO2
+                    <InfoTip
+                      term="Scope 2 CO2"
+                      explanation="Indirect greenhouse gas emissions created by the grid electricity your buildings purchase from the utility."
+                    />
+                  </div>
                   <div className="mt-1.5 font-mono text-xl font-bold text-[#0284c7]">
                     {data.campusImpact.avoidableCo2Tons.toLocaleString()} t/yr
                   </div>
