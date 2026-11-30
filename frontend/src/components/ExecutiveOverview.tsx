@@ -9,7 +9,7 @@ interface ExecutiveOverviewProps {
   totalAnomalies: number;
   selectedBuildingId: string | null;
   onSelectBuilding: (id: string) => void;
-  onNavigateTab: (tab: "overview" | "twin" | "simulator" | "actions") => void;
+  onNavigateTab: (tab: string) => void;
 }
 
 type SortKey = "waste_cost_usd" | "waste_kwh" | "solar_offset_pct" | "anomaly_count" | "building_name";
