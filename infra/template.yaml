@@ -1,0 +1,289 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: GridWatch Solar and Smart-Building Energy Waste Detector SaaS Baseline
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: prod
+
+Globals:
+  Function:
+    Timeout: 60
+    MemorySize: 512
+    Runtime: python3.12
+    Architectures:
+      - x86_64
+
+Resources:
+  TelemetryBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "gridwatch-telemetry-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  AthenaResultsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "gridwatch-athena-results-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireQueryResults
+            Status: Enabled
+            ExpirationInDays: 7
+
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "gridwatch-frontend-${AWS::AccountId}-${AWS::Region}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  FrontendOAC:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "gridwatch-frontend-oac-${AWS::AccountId}"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        Origins:
+          - Id: FrontendS3Origin
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOAC.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        DefaultCacheBehavior:
+          TargetOriginId: FrontendS3Origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontServicePrincipal
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${FrontendBucket.Arn}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}"
+
+  GridWatchGlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: gridwatch_db
+        Description: Raw unoptimized smart-meter telemetry database for GridWatch baseline
+
+  GridWatchGlueTable:
+    Type: AWS::Glue::Table
+    DependsOn: GridWatchGlueDatabase
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseName: gridwatch_db
+      TableInput:
+        Name: smart_meter_telemetry
+        Description: Uncompressed unpartitioned JSON smart-meter telemetry
+        TableType: EXTERNAL_TABLE
+        Parameters:
+          classification: json
+          compressionType: none
+        StorageDescriptor:
+          Location: !Sub "s3://${TelemetryBucket}/telemetry/"
+          InputFormat: org.apache.hadoop.mapred.TextInputFormat
+          OutputFormat: org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+          SerdeInfo:
+            SerializationLibrary: org.openx.data.jsonserde.JsonSerDe
+            Parameters:
+              ignore.malformed.json: "true"
+          Columns:
+            - Name: building_id
+              Type: string
+            - Name: building_name
+              Type: string
+            - Name: building_type
+              Type: string
+            - Name: region_zone
+              Type: string
+            - Name: timestamp
+              Type: string
+            - Name: date_str
+              Type: string
+            - Name: hour_of_day
+              Type: int
+            - Name: consumed_kwh
+              Type: double
+            - Name: solar_generated_kwh
+              Type: double
+            - Name: grid_import_kwh
+              Type: double
+            - Name: hvac_kwh
+              Type: double
+            - Name: lighting_kwh
+              Type: double
+            - Name: chiller_kwh
+              Type: double
+            - Name: ev_charger_kwh
+              Type: double
+            - Name: waste_kwh
+              Type: double
+            - Name: tariff_usd_per_kwh
+              Type: double
+            - Name: cost_usd
+              Type: double
+            - Name: waste_cost_usd
+              Type: double
+            - Name: anomaly_type
+              Type: string
+            - Name: anomaly_severity
+              Type: string
+            - Name: outside_temp_c
+              Type: double
+            - Name: occupancy_pct
+              Type: double
+
+  GridWatchAthenaWorkgroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: gridwatch-workgroup
+      Description: GridWatch energy analytics workgroup
+      State: ENABLED
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        PublishCloudWatchMetricsEnabled: true
+        ResultConfiguration:
+          OutputLocation: !Sub "s3://${AthenaResultsBucket}/query-results/"
+
+  GridWatchHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - X-Requested-With
+
+  GridWatchApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: gridwatch-api-handler
+      CodeUri: ../backend/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          GLUE_DATABASE: gridwatch_db
+          GLUE_TABLE: smart_meter_telemetry
+          ATHENA_WORKGROUP: !Ref GridWatchAthenaWorkgroup
+          ATHENA_OUTPUT_BUCKET: !Ref AthenaResultsBucket
+          TELEMETRY_BUCKET: !Ref TelemetryBucket
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref TelemetryBucket
+        - S3CrudPolicy:
+            BucketName: !Ref AthenaResultsBucket
+        - Statement:
+            - Effect: Allow
+              Action:
+                - athena:StartQueryExecution
+                - athena:GetQueryExecution
+                - athena:GetQueryResults
+                - athena:ListQueryExecutions
+                - athena:StopQueryExecution
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - glue:GetDatabase
+                - glue:GetTable
+                - glue:GetPartitions
+              Resource: "*"
+      Events:
+        OverviewRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/overview
+            Method: GET
+        BuildingTelemetryRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/buildings/{id}/telemetry
+            Method: GET
+        QueryMetricsRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/query-metrics
+            Method: GET
+
+Outputs:
+  ApiEndpoint:
+    Description: API Gateway HTTP API endpoint URL
+    Value: !Sub "https://${GridWatchHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  TelemetryBucketName:
+    Description: S3 bucket for raw smart-meter JSON logs
+    Value: !Ref TelemetryBucket
+  AthenaResultsBucketName:
+    Description: S3 bucket for Athena query results
+    Value: !Ref AthenaResultsBucket
+  FrontendBucketName:
+    Description: S3 bucket for frontend static assets
+    Value: !Ref FrontendBucket
+  FrontendCloudFrontUrl:
+    Description: CloudFront HTTPS URL for the GridWatch web UI
+    Value: !Sub "https://${FrontendDistribution.DomainName}"
+  FrontendDistributionId:
+    Description: CloudFront Distribution ID
+    Value: !Ref FrontendDistribution
+  AthenaWorkgroupName:
+    Description: Athena Workgroup Name
+    Value: !Ref GridWatchAthenaWorkgroup
