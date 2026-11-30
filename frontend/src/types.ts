@@ -137,6 +137,55 @@ export interface GuardrailsStatusResponse {
   cacheTable: string;
   cacheTtlSeconds: number;
   compactorSchedule: string;
+  preWarmerSchedule?: string;
+  securityHeaders?: string[];
   cloudwatchAlarms: number;
   fitnessChecks: { id: string; name: string; status: string }[];
+}
+
+export interface HeatmapHourCell {
+  hour: number;
+  avg_kw: number;
+  waste_kw: number;
+  solar_kw: number;
+  waste_usd_hr: number;
+  solar_offset_pct: number;
+  waste_intensity_pct: number;
+}
+
+export interface HeatmapBuilding {
+  building_id: string;
+  building_name: string;
+  hours: HeatmapHourCell[];
+}
+
+export interface HeatmapResponse {
+  timestamp: string;
+  buildings: HeatmapBuilding[];
+  query_metrics: QueryMetrics;
+  query_id: string;
+}
+
+export interface EsgScaleRow {
+  monthlyQueries: number;
+  v1ScannedGB: number;
+  v4ScannedGB: number;
+  dataAvoidedGB: number;
+  awsCostSavedUsd: number;
+  cloudCo2AvoidedKg: number;
+}
+
+export interface EsgBriefResponse {
+  timestamp: string;
+  campusImpact: {
+    annualKwhWasted: number;
+    annualUsdWasted: number;
+    projectedAnnualSavingsUsd: number;
+    avoidableCo2Tons: number;
+    equivalentCarsRemoved: number;
+    equivalentTreesPlanted: number;
+    solarOffsetPct: number;
+  };
+  cloudImpactScales: EsgScaleRow[];
+  query_metrics?: QueryMetrics;
 }

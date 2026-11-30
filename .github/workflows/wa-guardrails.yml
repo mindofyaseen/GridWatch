@@ -22,11 +22,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install boto3 pytest
 
-      - name: Run Well-Architected Architecture Fitness Gate
+      - name: Run Well-Architected 10-Check Architecture Fitness Gate
         run: python scripts/wa_fitness_check.py
 
-      - name: Run automated unit and regression tests
-        run: pytest -v tests/
+      - name: Run automated unit and regression tests (20+ tests)
+        run: python -m pytest -v tests/
 
   frontend-build-check:
     runs-on: ubuntu-latest

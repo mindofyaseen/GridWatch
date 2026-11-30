@@ -102,10 +102,10 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-[28px] font-semibold tracking-tight text-[#0f2419]">
+          <h2 className="text-[28px] font-semibold tracking-tight text-white">
             Savings and tariff simulator
           </h2>
-          <p className="mt-1 text-[14px] text-[#526058]">
+          <p className="mt-1 text-[14px] text-slate-300">
             Calibrated against live AWS telemetry for {scopeLabel}
           </p>
         </div>
@@ -121,8 +121,8 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
               onClick={() => applyPreset(p.id)}
               className={`h-9 cursor-pointer rounded-lg border px-3.5 text-xs font-medium transition-colors duration-150 ${
                 activePreset === p.id
-                  ? "border-[#0f2419] bg-[#0f2419] text-white"
-                  : "border-[#0f2419]/15 bg-white text-[#526058] hover:text-[#0f2419]"
+                  ? "border-[#0f2419] bg-[#10B981] text-[#04140D] text-white"
+                  : "border-slate-700 bg-[#111827] text-slate-300 hover:text-white"
               }`}
             >
               {p.label}
@@ -133,12 +133,12 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="solar-card space-y-5 rounded-2xl p-6 lg:col-span-5">
-          <div className="text-[15px] font-semibold text-[#0f2419]">Operational parameters</div>
+          <div className="text-[15px] font-semibold text-white">Operational parameters</div>
 
           <div>
             <div className="mb-2 flex justify-between text-[13px]">
-              <span className="text-[#526058]">Electricity tariff</span>
-              <span className="font-mono font-medium text-[#0f2419]">${tariff.toFixed(2)} / kWh</span>
+              <span className="text-slate-300">Electricity tariff</span>
+              <span className="font-mono font-medium text-white">${tariff.toFixed(2)} / kWh</span>
             </div>
             <input
               type="range"
@@ -156,8 +156,8 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
 
           <div>
             <div className="mb-2 flex justify-between text-[13px]">
-              <span className="text-[#526058]">After-hours HVAC cutoff</span>
-              <span className="font-mono font-medium text-[#059669]">{hvacCutoffPct}%</span>
+              <span className="text-slate-300">After-hours HVAC cutoff</span>
+              <span className="font-mono font-medium text-[#10B981]">{hvacCutoffPct}%</span>
             </div>
             <input
               type="range"
@@ -175,8 +175,8 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
 
           <div>
             <div className="mb-2 flex justify-between text-[13px]">
-              <span className="text-[#526058]">Solar self-consumption target</span>
-              <span className="font-mono font-medium text-[#d97706]">{solarTargetPct}%</span>
+              <span className="text-slate-300">Solar self-consumption target</span>
+              <span className="font-mono font-medium text-[#F59E0B]">{solarTargetPct}%</span>
             </div>
             <input
               type="range"
@@ -194,8 +194,8 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
 
           <div>
             <div className="mb-2 flex justify-between text-[13px]">
-              <span className="text-[#526058]">Chiller efficiency gain</span>
-              <span className="font-mono font-medium text-[#0f2419]">{chillerGainPct}%</span>
+              <span className="text-slate-300">Chiller efficiency gain</span>
+              <span className="font-mono font-medium text-white">{chillerGainPct}%</span>
             </div>
             <input
               type="range"
@@ -213,33 +213,33 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
         </div>
 
         <div className="solar-card flex flex-col justify-between rounded-2xl p-6 lg:col-span-7">
-          <div className="grid grid-cols-1 gap-4 border-b border-[#0f2419]/10 pb-5 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 border-b border-slate-800 pb-5 sm:grid-cols-3">
             <div>
-              <div className="text-[13px] text-[#526058]">Projected annual savings</div>
-              <div className="mt-1.5 font-mono text-[28px] font-semibold leading-none text-[#059669]">
+              <div className="text-[13px] text-slate-300">Projected annual savings</div>
+              <div className="mt-1.5 font-mono text-[28px] font-semibold leading-none text-[#10B981]">
                 ${results.annualUsdSavings.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
-              <div className="mt-2 text-xs text-[#737d78]">
+              <div className="mt-2 text-xs text-slate-400">
                 {results.totalSavedKwh.toLocaleString(undefined, { maximumFractionDigits: 0 })} kWh recovered
               </div>
             </div>
 
             <div>
-              <div className="text-[13px] text-[#526058]">Monthly bill reduction</div>
-              <div className="mt-1.5 font-mono text-[28px] font-semibold leading-none text-[#0f2419]">
+              <div className="text-[13px] text-slate-300">Monthly bill reduction</div>
+              <div className="mt-1.5 font-mono text-[28px] font-semibold leading-none text-white">
                 {results.billReductionPct.toFixed(1)}%
               </div>
-              <div className="mt-2 text-xs text-[#737d78]">
+              <div className="mt-2 text-xs text-slate-400">
                 Payback {results.paybackMonths.toFixed(1)} months
               </div>
             </div>
 
             <div>
-              <div className="text-[13px] text-[#526058]">Annual CO2 avoided</div>
-              <div className="mt-1.5 font-mono text-[28px] font-semibold leading-none text-[#d97706]">
+              <div className="text-[13px] text-slate-300">Annual CO2 avoided</div>
+              <div className="mt-1.5 font-mono text-[28px] font-semibold leading-none text-[#F59E0B]">
                 {results.co2TonsAvoided.toLocaleString(undefined, { maximumFractionDigits: 1 })} t
               </div>
-              <div className="mt-2 text-xs text-[#737d78]">
+              <div className="mt-2 text-xs text-slate-400">
                 Scope 2 grid reduction
               </div>
             </div>

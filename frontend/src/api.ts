@@ -1,7 +1,9 @@
 import {
   BuildingTelemetryResponse,
   DuelResponse,
+  EsgBriefResponse,
   GuardrailsStatusResponse,
+  HeatmapResponse,
   OverviewResponse,
   QueryMetrics,
 } from "./types";
@@ -51,6 +53,24 @@ export async function fetchQueryMetrics(): Promise<QueryMetrics> {
   const res = await fetch(`${API_BASE}/api/query-metrics`);
   if (!res.ok) {
     throw new Error(`Query metrics API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchHeatmap(nocache = false): Promise<HeatmapResponse> {
+  const suffix = nocache ? "?nocache=true" : "";
+  const res = await fetch(`${API_BASE}/api/heatmap${suffix}`);
+  if (!res.ok) {
+    throw new Error(`Heatmap API error (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchEsgBrief(nocache = false): Promise<EsgBriefResponse> {
+  const suffix = nocache ? "?nocache=true" : "";
+  const res = await fetch(`${API_BASE}/api/esg-brief${suffix}`);
+  if (!res.ok) {
+    throw new Error(`ESG brief API error (${res.status})`);
   }
   return res.json();
 }

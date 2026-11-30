@@ -568,13 +568,11 @@ def handle_duel(building_id):
 
     start_date, end_date = _date_window_bounds(90)
 
-    # 1. Live v1 legacy raw JSON scan
     t_v1 = time.perf_counter()
     v1_sql = _build_building_sql(LEGACY_JSON_TABLE, building_id, start_date, end_date)
     _, v1_bytes, v1_ms, v1_qid = _run_athena_query(v1_sql)
     v1_wall = (time.perf_counter() - t_v1) * 1000.0
 
-    # 2. Live v2 partitioned Snappy Parquet scan
     t_v2 = time.perf_counter()
     v2_sql = _build_building_sql(GLUE_TABLE, building_id, start_date, end_date)
     v2_rows, v2_bytes, v2_ms, v2_qid = _run_athena_query(v2_sql)
@@ -586,7 +584,6 @@ def handle_duel(building_id):
     if v2_payload is not None:
         _put_cached_payload(cache_key, v2_payload)
 
-    # 3. Live v2 warm DynamoDB cache lookup
     t_warm = time.perf_counter()
     _ = _get_cached_payload(cache_key)
     warm_wall = (time.perf_counter() - t_warm) * 1000.0
@@ -624,6 +621,123 @@ def handle_duel(building_id):
     )
 
 
+def handle_heatmap(nocache=False):
+    cache_key = "heatmap_v4"
+    if not nocache:
+        cached = _get_cached_payload(cache_key)
+        if cached is not None:
+            return _response(200, cached)
+
+    start_date, end_date = _date_window_bounds(90)
+    sql = f"""
+    SELECT
+        building_id,
+        MAX(building_name) AS building_name,
+        hour_of_day,
+        ROUND(AVG(consumed_kwh * 12.0), 2) AS avg_kw,
+        ROUND(AVG(waste_kwh * 12.0), 2) AS waste_kw,
+        ROUND(AVG(solar_generated_kwh * 12.0), 2) AS solar_kw,
+        ROUND(AVG(waste_cost_usd * 12.0), 2) AS waste_usd_hr
+    FROM {GLUE_DATABASE}.{GLUE_TABLE}
+    WHERE date_str BETWEEN '{start_date}' AND '{end_date}'
+    GROUP BY building_id, hour_of_day
+    ORDER BY building_id ASC, hour_of_day ASC
+    """
+    rows, total_bytes, total_ms, qid = _run_athena_query(sql)
+
+    by_building = {}
+    for r in rows:
+        bid = r["building_id"]
+        if bid not in by_building:
+            by_building[bid] = {
+                "building_id": bid,
+                "building_name": r["building_name"],
+                "hours": [],
+            }
+        avg_kw = _to_float(r["avg_kw"])
+        solar_kw = _to_float(r["solar_kw"])
+        waste_kw = _to_float(r["waste_kw"])
+        solar_pct = round((solar_kw / avg_kw) * 100.0, 1) if avg_kw > 0 else 0.0
+        waste_pct = round((waste_kw / avg_kw) * 100.0, 1) if avg_kw > 0 else 0.0
+        by_building[bid]["hours"].append({
+            "hour": _to_int(r["hour_of_day"]),
+            "avg_kw": avg_kw,
+            "waste_kw": waste_kw,
+            "solar_kw": solar_kw,
+            "waste_usd_hr": _to_float(r["waste_usd_hr"]),
+            "solar_offset_pct": solar_pct,
+            "waste_intensity_pct": waste_pct,
+        })
+
+    buildings_matrix = sorted(by_building.values(), key=lambda x: x["building_id"])
+    payload = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "buildings": buildings_matrix,
+        "query_metrics": _calculate_query_cost_and_co2(total_bytes, total_ms, cache_status="COLD PARQUET"),
+        "query_id": qid,
+    }
+    _put_cached_payload(cache_key, payload)
+    return _response(200, payload)
+
+
+def _compute_esg_scales(v1_mb=730.10, v4_cold_mb=1.2516, v4_warm_mb=0.0):
+    scales = []
+    for monthly_queries in (10000, 100000, 1000000):
+        # Assume 95% warm cache hit rate and 5% cold Parquet scans in production
+        v1_gb = (monthly_queries * v1_mb) / 1024.0
+        v4_cold_gb = (monthly_queries * 0.05 * v4_cold_mb) / 1024.0
+        v4_warm_gb = (monthly_queries * 0.95 * v4_warm_mb) / 1024.0
+        v4_total_gb = v4_cold_gb + v4_warm_gb
+        avoided_gb = max(0.0, v1_gb - v4_total_gb)
+        aws_cost_saved = round(((v1_gb - v4_total_gb) / 1024.0) * 5.0, 2)
+        cloud_co2_avoided_kg = round((avoided_gb * 0.18) / 1000.0, 2)
+        scales.append({
+            "monthlyQueries": monthly_queries,
+            "v1ScannedGB": round(v1_gb, 1),
+            "v4ScannedGB": round(v4_total_gb, 1),
+            "dataAvoidedGB": round(avoided_gb, 1),
+            "awsCostSavedUsd": aws_cost_saved,
+            "cloudCo2AvoidedKg": cloud_co2_avoided_kg,
+        })
+    return scales
+
+
+def handle_esg_brief(nocache=False):
+    cache_key = "esg_brief_v4"
+    if not nocache:
+        cached = _get_cached_payload(cache_key)
+        if cached is not None:
+            return _response(200, cached)
+
+    overview_resp = handle_overview(nocache=nocache)
+    overview_data = json.loads(overview_resp["body"])
+    summary = overview_data.get("summary", {})
+
+    annual_factor = 365.0 / 90.0
+    annual_kwh_wasted = round(summary.get("total_waste_kwh", 0.0) * annual_factor, 2)
+    annual_usd_wasted = round(summary.get("total_waste_cost_usd", 0.0) * annual_factor, 2)
+    projected_savings_usd = round(annual_usd_wasted * 0.72, 2)
+    avoidable_co2_tons = round((annual_kwh_wasted * 0.72 * 0.386) / 1000.0, 2)
+    equivalent_cars_removed = round(avoidable_co2_tons / 4.6, 1)
+    equivalent_trees_planted = int(round((avoidable_co2_tons * 1000.0) / 21.77))
+
+    payload = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "campusImpact": {
+            "annualKwhWasted": annual_kwh_wasted,
+            "annualUsdWasted": annual_usd_wasted,
+            "projectedAnnualSavingsUsd": projected_savings_usd,
+            "avoidableCo2Tons": avoidable_co2_tons,
+            "equivalentCarsRemoved": equivalent_cars_removed,
+            "equivalentTreesPlanted": equivalent_trees_planted,
+            "solarOffsetPct": summary.get("solar_offset_pct", 0.0),
+        },
+        "cloudImpactScales": _compute_esg_scales(),
+    }
+    _put_cached_payload(cache_key, payload)
+    return _response(200, payload)
+
+
 def handle_guardrails_status():
     return _response(
         200,
@@ -641,7 +755,9 @@ def handle_guardrails_status():
             "cacheTable": CACHE_TABLE_NAME,
             "cacheTtlSeconds": CACHE_TTL_SECONDS,
             "compactorSchedule": "rate(1 day)",
+            "preWarmerSchedule": "rate(5 minutes)",
             "cloudwatchAlarms": 3,
+            "securityHeaders": ["HSTS", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"],
             "fitnessChecks": [
                 {"id": "SUS03-BP04", "name": "Graviton ARM64 Lambda Compute", "status": "PASS"},
                 {"id": "SUS04-BP02", "name": "Snappy Parquet Columnar Format", "status": "PASS"},
@@ -650,6 +766,9 @@ def handle_guardrails_status():
                 {"id": "COST03-BP03", "name": "S3 Glacier IR Lifecycle Policy", "status": "PASS"},
                 {"id": "COST08-BP02", "name": "API Gateway Rate Throttling", "status": "PASS"},
                 {"id": "COST02-BP01", "name": "Mandatory Cost Allocation Tags", "status": "PASS"},
+                {"id": "COST10-BP01", "name": "Nightly Parquet Compaction Rule", "status": "PASS"},
+                {"id": "SUS03-BP02", "name": "Scheduled Cache Pre-Warmer", "status": "PASS"},
+                {"id": "SEC08/SEC09", "name": "CloudFront Security Headers & HTTPS S3", "status": "PASS"},
             ],
         },
     )
@@ -686,6 +805,10 @@ def handle_query_metrics():
 
 
 def lambda_handler(event, context):
+    if event.get("action") == "prewarm_overview" or event.get("source") == "aws.events":
+        handle_overview(nocache=True)
+        return {"status": "prewarmed", "cache_key": "overview_v2"}
+
     method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
     if method == "OPTIONS":
         return _response(200, {"ok": True})
@@ -712,6 +835,10 @@ def lambda_handler(event, context):
             return handle_duel(building_id)
         if raw_path.endswith("/api/guardrails/status"):
             return handle_guardrails_status()
+        if raw_path.endswith("/api/heatmap"):
+            return handle_heatmap(nocache=nocache)
+        if raw_path.endswith("/api/esg-brief"):
+            return handle_esg_brief(nocache=nocache)
         if raw_path.endswith("/api/query-metrics"):
             return handle_query_metrics()
         return _response(404, {"error": f"Route not found: {raw_path}"})

@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: GridWatch Solar and Smart-Building Energy Waste Detector SaaS Enterprise v3
+Description: GridWatch Solar and Smart-Building Energy Waste Detector SaaS Flagship v4
 
 Parameters:
   EnvironmentName:
@@ -52,6 +52,24 @@ Resources:
         - Key: CostCenter
           Value: EnergyAnalytics
 
+  TelemetryBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref TelemetryBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt TelemetryBucket.Arn
+              - !Sub "${TelemetryBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
   AthenaResultsBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -100,6 +118,26 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
+  FrontendResponseHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub "gridwatch-security-headers-${AWS::AccountId}"
+        SecurityHeadersConfig:
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 63072000
+            IncludeSubdomains: true
+            Preload: true
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: strict-origin-when-cross-origin
+            Override: true
+
   FrontendDistribution:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -125,6 +163,7 @@ Resources:
             - HEAD
           Compress: true
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: !Ref FrontendResponseHeadersPolicy
         CustomErrorResponses:
           - ErrorCode: 403
             ResponseCode: 200
@@ -156,6 +195,16 @@ Resources:
             Condition:
               StringEquals:
                 AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt FrontendBucket.Arn
+              - !Sub "${FrontendBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
 
   GridWatchQueryCache:
     Type: AWS::DynamoDB::Table
@@ -438,12 +487,31 @@ Resources:
             ApiId: !Ref GridWatchHttpApi
             Path: /api/guardrails/status
             Method: GET
+        HeatmapRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/heatmap
+            Method: GET
+        EsgBriefRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref GridWatchHttpApi
+            Path: /api/esg-brief
+            Method: GET
         QueryMetricsRoute:
           Type: HttpApi
           Properties:
             ApiId: !Ref GridWatchHttpApi
             Path: /api/query-metrics
             Method: GET
+        PreWarmerSchedule:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Description: Pre-warms DynamoDB overview cache every 5 minutes to eliminate cold UI Athena scans
+            Input: '{"action": "prewarm_overview"}'
+            Enabled: true
 
   GridWatchCompactorFunction:
     Type: AWS::Serverless::Function

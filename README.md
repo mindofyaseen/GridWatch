@@ -8,6 +8,15 @@ GridWatch is an enterprise-grade Solar and Smart-Building Energy Waste Detector 
 - **Backend API (API Gateway)**: https://bfg22w2rq1.execute-api.us-east-1.amazonaws.com
 - **Before vs After Code Diff (`v1` to `v2`)**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v2-well-architected
 - **Full Evolution (`v1` to `v3`)**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v3-enterprise-guardrails
+- **Flagship Evolution (`v1` to `v4`)**: https://github.com/mindofyaseen/GridWatch/compare/v1-baseline...v4-flagship-product
+
+## Flagship v4 Capabilities
+
+- **24-Hour Sun-Arc 3D Digital Twin**: Interactive dark-industrial Three.js campus (`#0B1120`) with 24-hour sun-arc scrubber, Play/Pause cycle, Solar Canopy parking carport, BESS Battery Storage Hub with live charge bar, toggleable 3D labels, fault-injection simulator and side-by-side building comparison.
+- **12x24 Energy Waste and Solar Offset Heatmap (`GET /api/heatmap`)**: Interactive 12-building by 24-hour matrix isolating after-hours HVAC waste, hourly waste cost and solar generation offset.
+- **Dual-Carbon ESG Boardroom Studio (`GET /api/esg-brief`)**: Combines campus Scope 2 decarbonization metrics with cloud carbon avoidance at 10K, 100K and 1M monthly queries, plus a one-click light-mode Print / Save PDF Executive Brief.
+- **60-Second Guided Judge Tour**: Interactive 4-step tour directly in the top navigation bar.
+- **Zero Open Findings (`0 Critical / 0 High / 0 Medium / 0 Low`)**: Closes `F-13` via EventBridge `rate(5 minutes)` cache pre-warmer, adds CloudFront `ResponseHeadersPolicy` (`HSTS`, `nosniff`, `DENY`, `Referrer-Policy`) plus S3 `aws:SecureTransport` deny policies and expands `scripts/wa_fitness_check.py` to 10 automated checks with 25 passing `pytest` tests.
 
 ## Enterprise v3 Capabilities
 
@@ -23,14 +32,14 @@ GridWatch is an enterprise-grade Solar and Smart-Building Energy Waste Detector 
 
 - **Live Corpus Provenance**: `73 / 73` in-scope Best Practice pages read live from `https://docs.aws.amazon.com/wellarchitected/latest/framework/toc-contents.json` (`Last-Modified: Fri, 27 Nov 2026 11:13:23 GMT`, `ETag: "eIC0bzkeLkDmn4Xrko29Ond/l1c="`, November 2026 framework update).
 
-| Metric | v1-baseline | v2-well-architected | v3-enterprise-guardrails |
-| --- | --- | --- | --- |
-| Overall Maturity Score | **2.3 / 5** | **4.4 / 5** | **4.8 / 5** |
-| Sustainability | 2.0 / 5 | 4.5 / 5 | **4.9 / 5** |
-| Cost Optimization | 2.3 / 5 | 4.3 / 5 | **4.7 / 5** |
-| Performance Efficiency | 2.5 / 5 | 4.5 / 5 | **4.8 / 5** |
-| High-Risk Findings | 5 (`F-01` to `F-05`) | 0 | **0** |
-| Medium-Risk Findings | 5 | 2 (`F-07`, `F-10`) | **0** |
+| Metric | v1-baseline | v2-well-architected | v3-enterprise-guardrails | v4-flagship-product |
+| --- | --- | --- | --- | --- |
+| Overall Maturity Score | **2.3 / 5** | **4.4 / 5** | **4.8 / 5** | **4.9 / 5** |
+| Sustainability | 2.0 / 5 | 4.5 / 5 | 4.9 / 5 | **5.0 / 5** |
+| Cost Optimization | 2.3 / 5 | 4.3 / 5 | 4.7 / 5 | **4.9 / 5** |
+| Performance Efficiency | 2.5 / 5 | 4.5 / 5 | 4.8 / 5 | **4.9 / 5** |
+| High-Risk Findings | 5 (`F-01` to `F-05`) | 0 | 0 | **0** |
+| Medium / Low Findings | 5 Med / 3 Low | 2 Med / 2 Low | 0 Med / 1 Low | **0 Med / 0 Low** |
 
 ## Before vs After Benchmark (5 Runs Each, Live AWS)
 

@@ -20,38 +20,38 @@ export const GuardrailsPanel: React.FC = () => {
     <div className="solar-card space-y-5 rounded-2xl p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-[#059669]" strokeWidth={1.75} />
-          <h3 className="text-base font-semibold text-[#0f2419]">
+          <ShieldCheck className="h-4 w-4 text-[#10B981]" strokeWidth={1.75} />
+          <h3 className="text-base font-semibold text-white">
             Automated Well-Architected CI fitness gate & guardrails
           </h3>
         </div>
-        <span className="rounded-lg bg-[#ecfdf5] px-3 py-1 font-mono text-xs font-medium text-[#059669]">
+        <span className="rounded-lg bg-[#10B981]/15 px-3 py-1 font-mono text-xs font-medium text-[#10B981]">
           {status.fitnessChecks.length} / {status.fitnessChecks.length} guardrails active
         </span>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 border-y border-[#0f2419]/10 py-4 text-xs sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 border-y border-slate-800 py-4 text-xs sm:grid-cols-4">
         <div>
-          <div className="text-[#737d78]">Compute architecture</div>
-          <div className="mt-1 font-mono font-semibold text-[#0f2419]">
+          <div className="text-slate-400">Compute architecture</div>
+          <div className="mt-1 font-mono font-semibold text-white">
             {status.architecture} ({status.tunedMemoryMb} MB)
           </div>
         </div>
         <div>
-          <div className="text-[#737d78]">API rate throttling</div>
-          <div className="mt-1 font-mono font-semibold text-[#0f2419]">
+          <div className="text-slate-400">API rate throttling</div>
+          <div className="mt-1 font-mono font-semibold text-white">
             {status.apiThrottling.rateLimit} req/s (burst {status.apiThrottling.burstLimit})
           </div>
         </div>
         <div>
-          <div className="text-[#737d78]">Parquet partitions</div>
-          <div className="mt-1 font-mono font-semibold text-[#059669]">
+          <div className="text-slate-400">Parquet partitions</div>
+          <div className="mt-1 font-mono font-semibold text-[#10B981]">
             {status.parquetPartitions.toLocaleString()} (Projection ON)
           </div>
         </div>
         <div>
-          <div className="text-[#737d78]">Ops automation</div>
-          <div className="mt-1 font-mono font-semibold text-[#0f2419]">
+          <div className="text-slate-400">Ops automation</div>
+          <div className="mt-1 font-mono font-semibold text-white">
             {status.compactorSchedule} | {status.cloudwatchAlarms} alarms
           </div>
         </div>
@@ -61,12 +61,12 @@ export const GuardrailsPanel: React.FC = () => {
         {status.fitnessChecks.map((chk) => (
           <div
             key={chk.id}
-            className="flex items-center gap-2 rounded-xl border border-[#059669]/20 bg-[#ecfdf5]/60 px-3 py-2 text-xs"
+            className="flex items-center gap-2 rounded-xl border border-[#059669]/20 bg-[#10B981]/15/60 px-3 py-2 text-xs"
           >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#059669]" strokeWidth={1.75} />
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" strokeWidth={1.75} />
             <div>
               <div className="font-mono text-[11px] font-semibold text-[#065f46]">{chk.id}</div>
-              <div className="text-[#0f2419]">{chk.name}</div>
+              <div className="text-white">{chk.name}</div>
             </div>
           </div>
         ))}

@@ -57,6 +57,22 @@ def check_template(template_text):
         if tag_key not in template_text:
             errors.append(f"COST02-BP01 FAIL: Missing mandatory cost-allocation tag key '{tag_key}'.")
 
+    # 8. COST10-BP01: NightlyCompactionSchedule and GridWatchCompactorFunction must be defined
+    if "NightlyCompactionSchedule:" not in template_text or "GridWatchCompactorFunction:" not in template_text:
+        errors.append("COST10-BP01 FAIL: Missing NightlyCompactionSchedule or GridWatchCompactorFunction in template.")
+
+    # 9. SUS03-BP02: PreWarmerSchedule with prewarm_overview must be defined
+    if "PreWarmerSchedule:" not in template_text or "prewarm_overview" not in template_text:
+        errors.append("SUS03-BP02 FAIL: Missing PreWarmerSchedule or prewarm_overview payload in template.")
+
+    # 10. SEC08/SEC09: Security headers policy, SecureTransport deny policies, and PublicAccessBlockConfiguration
+    if "FrontendResponseHeadersPolicy:" not in template_text:
+        errors.append("SEC08/SEC09 FAIL: Missing FrontendResponseHeadersPolicy in template.")
+    if "aws:SecureTransport" not in template_text:
+        errors.append("SEC08/SEC09 FAIL: Missing aws:SecureTransport TLS enforcement bucket policy.")
+    if "PublicAccessBlockConfiguration:" not in template_text:
+        errors.append("SEC08/SEC09 FAIL: Missing PublicAccessBlockConfiguration on S3 buckets.")
+
     return errors
 
 
@@ -65,6 +81,9 @@ def check_backend(backend_text):
     # 6. PERF03-BP05: Backend must reference DynamoDB TTL cache table
     if "CACHE_TABLE_NAME" not in backend_text or "dynamodb" not in backend_text:
         errors.append("PERF03-BP05 FAIL: Backend does not reference DynamoDB query cache.")
+    # 9b. SUS03-BP02: Backend must handle prewarm_overview event
+    if "prewarm_overview" not in backend_text:
+        errors.append("SUS03-BP02 FAIL: Backend missing prewarm_overview EventBridge handler.")
     return errors
 
 
@@ -117,7 +136,7 @@ def main():
             print(f"  - {e}")
         sys.exit(1)
 
-    print("WELL-ARCHITECTED FITNESS GATE PASSED (7 / 7 checks green):")
+    print("WELL-ARCHITECTED FITNESS GATE PASSED (10 / 10 checks green):")
     print("  [PASS] SUS03-BP04: Graviton ARM64 Lambda architecture")
     print("  [PASS] SUS04-BP02 & PERF03-BP04: ParquetHiveSerDe + Athena Partition Projection")
     print("  [PASS] COST03-BP03: S3 Glacier IR LifecycleConfiguration")
@@ -125,6 +144,9 @@ def main():
     print("  [PASS] COST02-BP01: Cost-allocation tags (Project, Environment, CostCenter)")
     print("  [PASS] PERF03-BP05: DynamoDB TTL query cache integration")
     print("  [PASS] PERF01-BP04: Cold Parquet scan < 5.0 MB (>= 99% reduction)")
+    print("  [PASS] COST10-BP01: Nightly EventBridge Parquet compactor scheduled")
+    print("  [PASS] SUS03-BP02: EventBridge 5-minute overview cache pre-warmer")
+    print("  [PASS] SEC08/SEC09: CloudFront security headers + S3 TLS SecureTransport")
 
 
 if __name__ == "__main__":
