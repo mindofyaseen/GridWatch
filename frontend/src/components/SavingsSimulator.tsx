@@ -8,7 +8,6 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Calculator, Leaf, TrendingDown } from "lucide-react";
 
 interface SavingsSimulatorProps {
   totalConsumedKwh: number;
@@ -24,9 +23,9 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
   scopeLabel,
 }) => {
   const [tariff, setTariff] = useState(0.18);
-  const [hvacCutoffPct, setHvacCutoffPct] = useState(50);
-  const [solarTargetPct, setSolarTargetPct] = useState(65);
-  const [chillerGainPct, setChillerGainPct] = useState(20);
+  const [hvacCutoffPct, setHvacCutoffPct] = useState(55);
+  const [solarTargetPct, setSolarTargetPct] = useState(68);
+  const [chillerGainPct, setChillerGainPct] = useState(22);
   const [activePreset, setActivePreset] = useState<"conservative" | "balanced" | "netzero" | "custom">("balanced");
 
   const applyPreset = (preset: "conservative" | "balanced" | "netzero") => {
@@ -76,9 +75,9 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
     const co2TonsAvoided = (totalSavedKwh * 0.386) / 1000.0;
 
     const breakdownChart = [
-      { lever: "HVAC Cutoff", savingsUsd: Math.round(hvacSavingsKwh * tariff) },
+      { lever: "HVAC cutoff", savingsUsd: Math.round(hvacSavingsKwh * tariff) },
       { lever: "Chiller COP", savingsUsd: Math.round(chillerSavingsKwh * tariff) },
-      { lever: "Solar Self-Use", savingsUsd: Math.round(targetSolarGainKwh * tariff) },
+      { lever: "Solar self-use", savingsUsd: Math.round(targetSolarGainKwh * tariff) },
     ];
 
     return {
@@ -101,14 +100,13 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="glass-panel flex flex-wrap items-center justify-between gap-4 rounded-2xl p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold text-white">
-            Savings & tariff ROI simulator
+          <h2 className="text-lg font-medium text-[#ededed]">
+            Savings and tariff simulator
           </h2>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Calibrated against live AWS telemetry for{" "}
-            <span className="font-medium text-emerald-400">{scopeLabel}</span>
+          <p className="mt-0.5 text-[13px] text-[#85858b]">
+            Calibrated against live telemetry for {scopeLabel}
           </p>
         </div>
 
@@ -121,10 +119,10 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
             <button
               key={p.id}
               onClick={() => applyPreset(p.id)}
-              className={`cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              className={`h-8 cursor-pointer rounded-lg border px-3 text-xs font-medium transition-colors duration-150 ${
                 activePreset === p.id
-                  ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
-                  : "border-white/10 bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]"
+                  ? "border-white/20 bg-[#232325] text-[#ededed]"
+                  : "border-white/[0.08] bg-transparent text-[#85858b] hover:text-[#ededed]"
               }`}
             >
               {p.label}
@@ -133,15 +131,14 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
         </div>
       </div>
 
-      {/* Asymmetric Outcome Hero + Sliders */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="glass-panel space-y-5 rounded-2xl p-6 lg:col-span-5">
-          <h3 className="text-sm font-semibold text-white">Operational & tariff controls</h3>
+        <div className="space-y-5 rounded-xl border border-white/[0.08] bg-[#19191b] p-6 lg:col-span-5">
+          <div className="text-[14px] font-medium text-[#ededed]">Parameters</div>
 
           <div>
-            <div className="mb-1.5 flex justify-between text-xs">
-              <span className="text-slate-300">Electricity tariff ($/kWh)</span>
-              <span className="font-mono font-semibold text-cyan-300">${tariff.toFixed(2)}/kWh</span>
+            <div className="mb-2 flex justify-between text-[13px]">
+              <span className="text-[#a1a1a6]">Electricity tariff</span>
+              <span className="font-mono text-[#ededed]">${tariff.toFixed(2)} / kWh</span>
             </div>
             <input
               type="range"
@@ -153,14 +150,14 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
                 setActivePreset("custom");
                 setTariff(parseFloat(e.target.value));
               }}
-              className="w-full cursor-pointer accent-cyan-400"
+              className="w-full cursor-pointer accent-[#ededed]"
             />
           </div>
 
           <div>
-            <div className="mb-1.5 flex justify-between text-xs">
-              <span className="text-slate-300">After-hours HVAC cutoff (%)</span>
-              <span className="font-mono font-semibold text-emerald-300">{hvacCutoffPct}%</span>
+            <div className="mb-2 flex justify-between text-[13px]">
+              <span className="text-[#a1a1a6]">After-hours HVAC cutoff</span>
+              <span className="font-mono text-[#ededed]">{hvacCutoffPct}%</span>
             </div>
             <input
               type="range"
@@ -172,14 +169,14 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
                 setActivePreset("custom");
                 setHvacCutoffPct(parseInt(e.target.value, 10));
               }}
-              className="w-full cursor-pointer accent-emerald-400"
+              className="w-full cursor-pointer accent-[#4cc38a]"
             />
           </div>
 
           <div>
-            <div className="mb-1.5 flex justify-between text-xs">
-              <span className="text-slate-300">Solar self-consumption target (%)</span>
-              <span className="font-mono font-semibold text-emerald-300">{solarTargetPct}%</span>
+            <div className="mb-2 flex justify-between text-[13px]">
+              <span className="text-[#a1a1a6]">Solar self-consumption target</span>
+              <span className="font-mono text-[#ededed]">{solarTargetPct}%</span>
             </div>
             <input
               type="range"
@@ -191,14 +188,14 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
                 setActivePreset("custom");
                 setSolarTargetPct(parseInt(e.target.value, 10));
               }}
-              className="w-full cursor-pointer accent-emerald-400"
+              className="w-full cursor-pointer accent-[#4cc38a]"
             />
           </div>
 
           <div>
-            <div className="mb-1.5 flex justify-between text-xs">
-              <span className="text-slate-300">Chiller efficiency gain (%)</span>
-              <span className="font-mono font-semibold text-amber-300">{chillerGainPct}%</span>
+            <div className="mb-2 flex justify-between text-[13px]">
+              <span className="text-[#a1a1a6]">Chiller efficiency gain</span>
+              <span className="font-mono text-[#ededed]">{chillerGainPct}%</span>
             </div>
             <input
               type="range"
@@ -210,66 +207,68 @@ export const SavingsSimulator: React.FC<SavingsSimulatorProps> = ({
                 setActivePreset("custom");
                 setChillerGainPct(parseInt(e.target.value, 10));
               }}
-              className="w-full cursor-pointer accent-amber-400"
+              className="w-full cursor-pointer accent-[#ededed]"
             />
           </div>
         </div>
 
-        <div className="glass-panel flex flex-col justify-between rounded-2xl p-6 lg:col-span-7">
+        <div className="flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#19191b] p-6 lg:col-span-7">
           <div className="grid grid-cols-1 gap-4 border-b border-white/[0.08] pb-5 sm:grid-cols-3">
             <div>
-              <div className="text-xs text-slate-400">Projected annual savings</div>
-              <div className="mt-1 font-mono text-3xl font-bold text-emerald-400">
+              <div className="text-[13px] text-[#a1a1a6]">Projected annual savings</div>
+              <div className="mt-1.5 font-mono text-[28px] font-medium leading-none text-[#4cc38a]">
                 ${results.annualUsdSavings.toLocaleString(undefined, { maximumFractionDigits: 0 })}
               </div>
-              <div className="mt-0.5 text-[11px] text-slate-400">
-                {results.totalSavedKwh.toLocaleString(undefined, { maximumFractionDigits: 0 })} kWh/yr saved
+              <div className="mt-2 text-xs text-[#85858b]">
+                {results.totalSavedKwh.toLocaleString(undefined, { maximumFractionDigits: 0 })} kWh recovered
               </div>
             </div>
 
             <div>
-              <div className="flex items-center gap-1 text-xs text-slate-400">
-                <TrendingDown className="h-3.5 w-3.5 text-cyan-400" />
-                Monthly bill reduction
-              </div>
-              <div className="mt-1 font-mono text-2xl font-bold text-white">
+              <div className="text-[13px] text-[#a1a1a6]">Monthly bill reduction</div>
+              <div className="mt-1.5 font-mono text-[28px] font-medium leading-none text-[#ededed]">
                 {results.billReductionPct.toFixed(1)}%
               </div>
-              <div className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
-                <Calculator className="h-3 w-3 text-amber-400" />
-                Payback: {results.paybackMonths.toFixed(1)} mo
+              <div className="mt-2 text-xs text-[#85858b]">
+                Payback {results.paybackMonths.toFixed(1)} months
               </div>
             </div>
 
             <div>
-              <div className="flex items-center gap-1 text-xs text-slate-400">
-                <Leaf className="h-3.5 w-3.5 text-emerald-400" />
-                Annual CO2 avoided
-              </div>
-              <div className="mt-1 font-mono text-2xl font-bold text-white">
+              <div className="text-[13px] text-[#a1a1a6]">Annual CO2 avoided</div>
+              <div className="mt-1.5 font-mono text-[28px] font-medium leading-none text-[#ededed]">
                 {results.co2TonsAvoided.toLocaleString(undefined, { maximumFractionDigits: 1 })} t
               </div>
-              <div className="mt-0.5 text-[11px] text-slate-400">
+              <div className="mt-2 text-xs text-[#85858b]">
                 Scope 2 grid reduction
               </div>
             </div>
           </div>
 
-          <div className="mt-4 h-56 w-full">
+          <div className="mt-5 h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={results.breakdownChart}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                <XAxis dataKey="lever" tick={{ fill: "#94a3b8", fontSize: 12 }} />
-                <YAxis tick={{ fill: "#94a3b8", fontSize: 12 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(237,237,237,0.06)" />
+                <XAxis
+                  dataKey="lever"
+                  tick={{ fill: "#85858b", fontSize: 12 }}
+                  axisLine={{ stroke: "rgba(237,237,237,0.08)" }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: "#85858b", fontSize: 11, fontFamily: "IBM Plex Mono" }}
+                  axisLine={false}
+                  tickLine={false}
+                />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#0f172a",
-                    borderColor: "rgba(255,255,255,0.12)",
-                    borderRadius: "10px",
+                    backgroundColor: "#141415",
+                    borderColor: "rgba(237,237,237,0.12)",
+                    borderRadius: "8px",
                     fontSize: "12px",
                   }}
                 />
-                <Bar dataKey="savingsUsd" name="Annual Savings (USD)" fill="#22c55e" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="savingsUsd" name="Annual Savings (USD)" fill="#4cc38a" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

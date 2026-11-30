@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  Activity,
-  Award,
   Box,
   Calculator,
   LayoutDashboard,
   RefreshCw,
   Search,
   ShieldCheck,
-  Zap,
 } from "lucide-react";
 import { fetchBuildingTelemetry, fetchOverview } from "./api";
 import { ActionCenter, ActionStatus } from "./components/ActionCenter";
@@ -158,32 +155,31 @@ export function App() {
         )
       : [];
 
-  const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: "overview", label: "Executive Overview", icon: LayoutDashboard },
-    { id: "twin", label: "3D Campus Digital Twin", icon: Box },
-    { id: "simulator", label: "Savings & Tariff Simulator", icon: Calculator },
-    { id: "actions", label: "Action Center & Cloud Proof", icon: ShieldCheck },
+  const tabs: { id: TabId; label: string; icon: React.ComponentType<{ className?: string; strokeWidth?: string | number }> }[] = [
+    { id: "overview", label: "Executive overview", icon: LayoutDashboard },
+    { id: "twin", label: "3D campus twin", icon: Box },
+    { id: "simulator", label: "Savings simulator", icon: Calculator },
+    { id: "actions", label: "Action center", icon: ShieldCheck },
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#090d16] text-slate-100 lg:flex-row">
-      {/* Left Command Rail (Desktop) */}
-      <aside className="flex w-full shrink-0 flex-col justify-between border-b border-white/[0.08] bg-[#0b101b] p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
+    <div className="flex min-h-screen flex-col bg-[#141415] text-[#ededed] lg:flex-row">
+      {/* Graphite Left Sidebar */}
+      <aside className="flex w-full shrink-0 flex-col justify-between border-b border-white/[0.08] bg-[#0f0f10] p-4 lg:sticky lg:top-0 lg:h-screen lg:w-64 lg:border-b-0 lg:border-r">
         <div>
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500 text-slate-950">
-              <Zap className="h-5 w-5" />
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="h-2 w-2 rounded-full bg-[#4cc38a]" />
+              <span className="text-[17px] font-medium tracking-tight text-[#ededed]">
+                GridWatch
+              </span>
             </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-white">GridWatch</h1>
-              <div className="flex items-center gap-1.5 text-[11px] text-emerald-400">
-                <Activity className="h-3 w-3" />
-                <span>{error ? "API disconnected" : "Live AWS connected"}</span>
-              </div>
-            </div>
+            <span className="font-mono text-[11px] text-[#85858b]">
+              {error ? "Offline" : "Live"}
+            </span>
           </div>
 
-          <nav className="mt-6 flex gap-1.5 overflow-x-auto lg:flex-col">
+          <nav className="mt-6 flex gap-1 overflow-x-auto lg:flex-col">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -191,33 +187,32 @@ export function App() {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition ${
+                  className={`flex h-9 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] font-medium transition-colors duration-150 ${
                     isActive
-                      ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                      : "text-slate-400 border border-transparent hover:bg-white/[0.04] hover:text-slate-100"
+                      ? "bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                      : "text-[#a1a1a6] hover:bg-[#19191b] hover:text-[#ededed]"
                   }`}
                 >
-                  <Icon className={`h-4 w-4 ${isActive ? "text-emerald-400" : "text-slate-500"}`} />
-                  {tab.label}
+                  <Icon className="h-4 w-4 shrink-0 text-[#85858b]" strokeWidth={1.5} />
+                  <span>{tab.label}</span>
                 </button>
               );
             })}
           </nav>
 
-          {/* Scope Selector */}
           {overview && (
             <div className="mt-6 hidden border-t border-white/[0.08] pt-5 lg:block">
-              <label className="block text-xs font-medium text-slate-400">
-                Active facility scope
+              <label className="block text-xs text-[#85858b]">
+                Facility scope
               </label>
               <select
                 value={selectedBuildingId || "ALL"}
                 onChange={(e) =>
                   handleSelectBuilding(e.target.value === "ALL" ? null : e.target.value, false)
                 }
-                className="mt-2 w-full cursor-pointer rounded-xl border border-white/10 bg-[#090d16] px-3 py-2 text-xs text-slate-200 focus:border-emerald-500/60 focus:outline-none"
+                className="mt-2 h-9 w-full cursor-pointer rounded-lg border border-white/[0.08] bg-[#141415] px-2.5 text-xs text-[#ededed] focus:border-white/25 focus:outline-none"
               >
-                <option value="ALL">All 12 Commercial Buildings</option>
+                <option value="ALL">All 12 facilities</option>
                 {overview.buildings.map((b) => (
                   <option key={b.building_id} value={b.building_id}>
                     {b.building_name}
@@ -228,43 +223,42 @@ export function App() {
           )}
         </div>
 
-        {/* Bottom Well-Architected Badge */}
-        <div className="mt-4 hidden rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-xs lg:block">
-          <div className="flex items-center gap-1.5 font-semibold text-emerald-300">
-            <Award className="h-3.5 w-3.5" />
-            <span>Well-Architected 4.4/5</span>
+        <div className="mt-4 hidden border-t border-white/[0.08] pt-4 text-xs text-[#85858b] lg:block">
+          <div className="flex items-center justify-between">
+            <span>Well-Architected</span>
+            <span className="font-mono text-[#4cc38a]">4.4 / 5</span>
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-400">
-            99.83% Athena scan drop
-          </div>
+          <div className="mt-1 font-mono text-[11px]">99.83% scan drop</div>
         </div>
       </aside>
 
-      {/* Main Content Area */}
+      {/* Fluid Main Workspace */}
       <div className="flex-1">
-        <header className="sticky top-0 z-20 border-b border-white/[0.08] bg-[#090d16]/85 px-4 py-3 backdrop-blur-md sm:px-6">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-semibold text-white">
+        <header className="sticky top-0 z-20 flex h-14 items-center border-b border-white/[0.08] bg-[#141415]/95 px-6 backdrop-blur">
+          <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4">
+            <div className="flex items-center gap-3 text-[13px]">
+              <span className="font-medium text-[#ededed]">
                 {tabs.find((t) => t.id === activeTab)?.label}
-              </div>
-              <div className="text-xs text-slate-400">
-                Viewing telemetry for <span className="text-emerald-400">{scopeLabel}</span>
-              </div>
+              </span>
+              <span className="text-[#85858b]">/</span>
+              <span className="text-[#a1a1a6]">{scopeLabel}</span>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-2 h-3.5 w-3.5 text-slate-400" />
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#85858b]"
+                  strokeWidth={1.5}
+                />
                 <input
                   type="text"
                   value={quickSearch}
                   onChange={(e) => setQuickSearch(e.target.value)}
-                  placeholder="Jump to building..."
-                  className="w-44 rounded-xl border border-white/10 bg-[#0b101b] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder-slate-500 focus:border-emerald-500/60 focus:outline-none sm:w-56"
+                  placeholder="Search"
+                  className="h-8 w-40 rounded-lg border border-white/[0.08] bg-[#19191b] pl-8 pr-3 text-xs text-[#ededed] placeholder-[#85858b] focus:border-white/25 focus:outline-none sm:w-52"
                 />
                 {matchingQuickBuildings.length > 0 && (
-                  <div className="absolute right-0 mt-1 w-64 rounded-xl border border-white/15 bg-slate-950 p-1 shadow-2xl">
+                  <div className="absolute right-0 mt-1 w-60 rounded-lg border border-white/[0.12] bg-[#19191b] p-1 shadow-xl">
                     {matchingQuickBuildings.slice(0, 5).map((b) => (
                       <button
                         key={b.building_id}
@@ -272,10 +266,10 @@ export function App() {
                           handleSelectBuilding(b.building_id, false);
                           setQuickSearch("");
                         }}
-                        className="flex w-full cursor-pointer items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs hover:bg-white/10"
+                        className="flex w-full cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs hover:bg-[#232325]"
                       >
-                        <span className="font-medium text-slate-100">{b.building_name}</span>
-                        <span className="font-mono text-[10px] text-emerald-400">{b.building_id}</span>
+                        <span className="text-[#ededed]">{b.building_name}</span>
+                        <span className="font-mono text-[11px] text-[#85858b]">{b.building_id}</span>
                       </button>
                     ))}
                   </div>
@@ -285,9 +279,9 @@ export function App() {
               {selectedBuildingId && (
                 <button
                   onClick={() => handleSelectBuilding(null, false)}
-                  className="cursor-pointer rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
+                  className="h-8 cursor-pointer rounded-lg border border-white/[0.08] bg-[#232325] px-2.5 text-xs text-[#ededed] hover:bg-[#2c2c30]"
                 >
-                  Reset Scope
+                  Reset
                 </button>
               )}
 
@@ -298,18 +292,21 @@ export function App() {
                     : loadOverview(false)
                 }
                 disabled={loading}
-                className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/[0.08] disabled:opacity-50"
+                className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#19191b] px-3 text-xs text-[#a1a1a6] transition-colors duration-150 hover:text-[#ededed] disabled:opacity-50"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin text-emerald-400" : ""}`} />
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${loading ? "animate-spin text-[#4cc38a]" : ""}`}
+                  strokeWidth={1.5}
+                />
                 Refresh
               </button>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        <main className="mx-auto max-w-[1440px] space-y-6 p-6">
           {error && (
-            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+            <div className="rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-4 py-3 text-xs text-[#e5484d]">
               {error}
             </div>
           )}
